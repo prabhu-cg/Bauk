@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles/index.css"
+        ],
+        "createdAt": "2026-12-12T17:53:02.991Z",
+        "reason": "assistant triage: border-left is the edge separator of the full-height right-hand drawer (dialog.drawer), not an accent stripe on a rounded card; drawer layout is mandated by the product spec"
+      }
+    ]
+  }
+}

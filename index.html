@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-density="comfortable">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Bauk — Your design system, ready for AI. Document components and generate structured instructions, locally in your browser." />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <title>Bauk — Design System Instruction Builder</title>
+    <script>
+      // Apply persisted theme/density before first paint (no OS-theme following by design).
+      try {
+        var p = JSON.parse(localStorage.getItem('bauk.prefs') || '{}');
+        if (p.theme === 'dark' || p.theme === 'light') document.documentElement.dataset.theme = p.theme;
+        if (p.density === 'compact' || p.density === 'comfortable') document.documentElement.dataset.density = p.density;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
