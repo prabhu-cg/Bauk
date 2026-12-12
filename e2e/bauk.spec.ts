@@ -9,19 +9,22 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 test.beforeEach(async ({ page }) => { await page.goto('/'); await page.evaluate(() => localStorage.clear()) })
 
 async function createFromTemplate(page: Page, tpl: string, name?: string) {
-  await page.goto(`/#/create?template=${tpl}`)
+  await page.goto(`/#/app/create?template=${tpl}`)
   if (name) await page.getByLabel('Component name').fill(name)
   await page.getByRole('button', { name: 'Create component' }).click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Identity', level: 2 })).toBeVisible()
 }
-const closeEditor = async (page: Page) => { await page.getByRole('button', { name: 'Done' }).click(); await expect(page.getByRole('dialog')).toBeHidden() }
+/** The workspace auto-saves; "Save now" makes persistence explicit before navigating away. */
+const saveNow = async (page: Page) => { await page.getByRole('button', { name: 'Save now' }).click(); await expect(page.getByText(/Saved \d|All changes saved/)).toBeVisible() }
+const closeEditor = saveNow
+const rail = (page: Page) => page.getByRole('navigation', { name: 'Sections' })
+const view = (page: Page, name: string | RegExp) => page.getByRole('navigation', { name: 'Component views' }).getByRole('link', { name })
 
 test('creates from a template and persists across reload', async ({ page }) => {
   await createFromTemplate(page, 'button')
   await page.getByLabel('Short description').fill('Triggers an action.')
-  await expect(page.getByText(/Saved|All changes saved/)).toBeVisible()
-  await page.getByRole('button', { name: 'Save now' }).click()
-  await closeEditor(page)
+  await saveNow(page)
+  await view(page, 'Preview').click()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Button', level: 1 }).first()).toBeVisible()
   await expect(page.getByText('Triggers an action.').first()).toBeVisible()
@@ -30,8 +33,7 @@ test('creates from a template and persists across reload', async ({ page }) => {
 
 test('creates a blank component and every editor section is functional', async ({ page }) => {
   await createFromTemplate(page, 'blank', 'Chip')
-  const nav = page.getByRole('navigation', { name: 'Editor sections' })
-  const go = (n: string) => nav.getByRole('button', { name: new RegExp(n) }).click()
+  const go = (n: string) => rail(page).getByRole('link', { name: new RegExp(n) }).click()
   const addItem = async (noun: string) => page.getByRole('button', { name: `Add ${noun}` }).click()
 
   await page.getByLabel('Short description').fill('A compact label.')
@@ -49,10 +51,9 @@ test('creates a blank component and every editor section is functional', async (
   await go('Implementation'); await page.getByLabel('Component implementation notes').fill('Wraps button')
   await page.getByLabel('Framework').selectOption('react')
   await go('Screenshots')
-  await page.getByRole('button', { name: 'Save now' }).click()
-  await closeEditor(page)
+  await saveNow(page)
 
-  await page.getByRole('tab', { name: 'Export' }).click()
+  await view(page, 'Export').click()
   const preview = page.getByLabel('Markdown preview')
   for (const t of ['A compact label.', 'Filtering results.', '**Container**', '### Outlined', '`selected`', '### Hover', 'Space toggles', '<button>'.replace('<button>', 'button'), 'Use for filters', 'Inline', 'color.chip.bg', 'Wraps button', 'react'])
     await expect(preview).toContainText(t)
@@ -60,26 +61,25 @@ test('creates a blank component and every editor section is functional', async (
 
 test('attaches, displays, captions and removes a screenshot; ignores unsupported types', async ({ page }) => {
   await createFromTemplate(page, 'blank', 'Shot test')
-  await page.getByRole('navigation', { name: 'Editor sections' }).getByRole('button', { name: /Screenshots/ }).click()
+  await rail(page).getByRole('link', { name: /Screenshots/ }).click()
   await page.getByLabel('Choose screenshot images').setInputFiles([{ name: 'ref.png', mimeType: 'image/png', buffer: PNG }, { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') }])
   await expect(page.getByText(/not a PNG, JPEG or WebP/)).toBeVisible()
   await page.getByLabel('Caption').fill('Default state')
-  await expect(page.locator('dialog img').first()).toBeVisible()
-  await page.getByRole('button', { name: 'Save now' }).click()
-  await closeEditor(page)
+  await expect(page.locator('main img').first()).toBeVisible()
+  await saveNow(page)
   await page.reload()
-  await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  await page.getByRole('navigation', { name: 'Editor sections' }).getByRole('button', { name: /Screenshots/ }).click()
+  await view(page, 'Edit').click()
+  await rail(page).getByRole('link', { name: /Screenshots/ }).click()
   await expect(page.getByLabel('Caption')).toHaveValue('Default state')
-  const ok = await page.locator('dialog img').first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)
+  const ok = await page.locator('main img').first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)
   expect(ok).toBe(true)
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   await page.getByRole('dialog', { name: 'Remove screenshot?' }).getByRole('button', { name: 'Remove' }).click()
-  await expect(page.locator('dialog img')).toHaveCount(0)
+  await expect(page.locator('main img')).toHaveCount(0)
 })
 
 async function importText(page: Page, name: string, content: string, mimeType = 'text/plain') {
-  await page.goto('/#/import')
+  await page.goto('/#/app/import')
   await page.getByLabel('Choose documentation file').setInputFiles({ name, mimeType, buffer: Buffer.from(content) })
 }
 
@@ -117,7 +117,7 @@ test('exports Markdown, JSON and YAML as downloads and to clipboard', async ({ p
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await createFromTemplate(page, 'tooltip')
   await closeEditor(page)
-  await page.getByRole('tab', { name: 'Export' }).click()
+  await view(page, 'Export').click()
   for (const [label, file, needle] of [['Markdown', 'tooltip.md', '# Tooltip'], ['JSON', 'tooltip.json', '"schemaVersion"'], ['YAML', 'tooltip.yaml', 'schemaVersion:']] as const) {
     await page.getByRole('radio', { name: label }).click()
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: `Download ${file}` }).click()])
@@ -130,37 +130,36 @@ test('exports Markdown, JSON and YAML as downloads and to clipboard', async ({ p
 
 test('backup and restore round trip, and clear local data', async ({ page }) => {
   await createFromTemplate(page, 'blank', 'Keeper')
-  await page.getByRole('navigation', { name: 'Editor sections' }).getByRole('button', { name: /Screenshots/ }).click()
+  await rail(page).getByRole('link', { name: /Screenshots/ }).click()
   await page.getByLabel('Choose screenshot images').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: PNG })
   await page.getByLabel('Caption').fill('kept')
-  await page.getByRole('button', { name: 'Save now' }).click()
-  await closeEditor(page)
+  await saveNow(page)
 
-  await page.goto('/#/settings')
+  await page.goto('/#/app/settings')
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export backup' }).click()])
   const file = path.join(os.tmpdir(), `bauk-e2e-${Date.now()}.zip`)
   await dl.saveAs(file)
 
   await page.getByRole('button', { name: 'Clear local data…' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Delete everything' }).click()
-  await page.goto('/#/components')
+  await page.goto('/#/app/components')
   await expect(page.getByText('Nothing here yet')).toBeVisible()
 
-  await page.goto('/#/settings')
+  await page.goto('/#/app/settings')
   await page.getByLabel('Choose Bauk backup file').setInputFiles(file)
   await page.getByRole('button', { name: 'Restore', exact: true }).click()
-  await page.goto('/#/components')
+  await page.goto('/#/app/components')
   await page.getByRole('link', { name: 'Keeper' }).click()
-  await page.getByRole('button', { name: 'Edit', exact: true }).click()
-  await page.getByRole('navigation', { name: 'Editor sections' }).getByRole('button', { name: /Screenshots/ }).click()
+  await view(page, 'Edit').click()
+  await rail(page).getByRole('link', { name: /Screenshots/ }).click()
   await expect(page.getByLabel('Caption')).toHaveValue('kept')
-  expect(await page.locator('dialog img').first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
+  expect(await page.locator('main img').first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
 })
 
 test('duplicate, rename and delete with confirmation', async ({ page }) => {
   await createFromTemplate(page, 'blank', 'Original')
   await closeEditor(page)
-  await page.goto('/#/components')
+  await page.goto('/#/app/components')
   await page.getByRole('button', { name: 'Actions for Original' }).click()
   await page.getByRole('menuitem', { name: 'Duplicate' }).click()
   await expect(page.getByRole('link', { name: 'Original (copy)' })).toBeVisible()
@@ -183,7 +182,7 @@ test('duplicate, rename and delete with confirmation', async ({ page }) => {
 test('theme and density persist, and do not follow the OS', async ({ browser }) => {
   const ctx = await browser.newContext({ colorScheme: 'dark' })
   const page = await ctx.newPage()
-  await page.goto('/')
+  await page.goto('/#/app')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByLabel('Theme').selectOption('dark')
@@ -195,14 +194,14 @@ test('theme and density persist, and do not follow the OS', async ({ browser }) 
 })
 
 test('keyboard: skip link, drawer escape + focus restore', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/app')
   await page.keyboard.press('Tab')
   const skip = page.getByRole('link', { name: 'Skip to main content' })
   await expect(skip).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('#main')).toBeFocused()
 
-  await page.goto('/#/create')
+  await page.goto('/#/app/create')
   const btn = page.getByRole('button', { name: /^Button/ })
   await btn.focus(); await page.keyboard.press('Enter')
   await expect(page.getByRole('dialog')).toBeVisible()
@@ -214,18 +213,21 @@ test('keyboard: skip link, drawer escape + focus restore', async ({ page }) => {
 test('validation feedback appears in Checks', async ({ page }) => {
   await createFromTemplate(page, 'select', 'Pick')
   await closeEditor(page)
-  await page.getByRole('tab', { name: /Checks/ }).click()
+  await view(page, /Checks/).click()
   await expect(page.getByText(/Enum property “options”|Short description is missing/).first()).toBeVisible()
   await expect(page.getByText(/does not|cannot/i).first()).toBeVisible()
 })
 
 test('responsive: mobile navigation and no horizontal overflow', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 })
-  await page.goto('/')
+  await page.goto('/#/app')
   await expect(page.getByRole('navigation', { name: 'Main' })).not.toBeInViewport()
   await page.getByRole('button', { name: 'Open navigation' }).click()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeInViewport()
   await page.getByRole('link', { name: 'Components' }).click()
+  await createFromTemplate(page, 'button')
+  await page.locator('#section-picker').selectOption('properties')
+  await expect(page.getByRole('heading', { name: 'Properties', level: 2 })).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)
   expect(overflow).toBe(false)
 })
@@ -234,7 +236,50 @@ test('works without network (no external requests)', async ({ page }) => {
   const external: string[] = []
   page.on('request', (r) => { const u = new URL(r.url()); if (!['localhost', '127.0.0.1'].includes(u.hostname) && u.protocol.startsWith('http')) external.push(r.url()) })
   await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await createFromTemplate(page, 'card')
   await page.waitForTimeout(500)
   expect(external).toEqual([])
+})
+
+
+test.describe('landing page', () => {
+  test('presents the product and routes into the app', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your design system, ready for AI.')
+    await expect(page.getByText('Free. No account. Everything stays in your browser.')).toBeVisible()
+    await page.getByRole('link', { name: 'Start documenting' }).first().click()
+    await expect(page).toHaveURL(/#\/app\/create/)
+    await expect(page.getByRole('heading', { name: 'Create component' })).toBeVisible()
+    await page.goBack()
+    await page.getByRole('banner').getByRole('link', { name: 'Open the app' }).click()
+    await expect(page).toHaveURL(/#\/app$/)
+    await page.getByRole('link', { name: /About Bauk/ }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/ready for AI/)
+  })
+
+  test('shows real exports and honest gap markers', async ({ page }) => {
+    await page.goto('/')
+    const exp = page.getByRole('region', { name: /One schema/ })
+    await exp.scrollIntoViewIfNeeded()
+    await expect(exp.getByRole('tabpanel')).toContainText('# Button')
+    await exp.getByRole('tab', { name: 'JSON' }).click()
+    await expect(exp.getByRole('tabpanel')).toContainText('"schemaVersion"')
+    await exp.getByRole('tab', { name: 'YAML' }).click()
+    await expect(exp.getByRole('tabpanel')).toContainText('schemaVersion:')
+    await expect(page.getByText(/Accessible name: Not provided/)).toBeVisible()
+    // no invented proof
+    await expect(page.locator('body')).not.toContainText(/testimonial|trusted by|\d+,?\d*\+ (teams|users)/i)
+  })
+
+  test('has one h1, a skip link, a working theme toggle, and no horizontal overflow on mobile', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false)
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  })
 })

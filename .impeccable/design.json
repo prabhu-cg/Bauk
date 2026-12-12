@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T18:30:00Z",
+  "title": "Design System: Bauk",
+  "extensions": {
+    "colorMeta": {
+      "amber-action": {"role":"primary","displayName":"Amber Action","canonical":"#e8b923","tonalRamp":["#3d2f05","#5f4a08","#826400","#b08a10","#e8b923","#f0cd5a","#f6e19b","#faf4df"]},
+      "ochre-text": {"role":"primary","displayName":"Ochre Text","canonical":"#826400","tonalRamp":["#2a2000","#443400","#5f4900","#826400","#a37f14","#c4a24a","#e0c987","#f3e8c4"]},
+      "butter-desk": {"role":"neutral","displayName":"Butter Desk","canonical":"#fcfaf3","tonalRamp":["#353335","#6b6459","#8a7f6e","#b8ad92","#dccfa6","#ece5cc","#f8f4e4","#fcfaf3"]},
+      "charcoal-ink": {"role":"neutral","displayName":"Charcoal Ink","canonical":"#353335","tonalRamp":["#141312","#242223","#353335","#4d4a4d","#6b6b6b","#8f8d8f","#b9b7b9","#e6e2da"]}
+    },
+    "typographyMeta": {
+      "display": {"displayName":"Display","purpose":"Landing hero headline only (Newsreader 500)."},
+      "page-title": {"displayName":"Page title","purpose":"App h1."},
+      "body": {"displayName":"Body","purpose":"App default, DM Sans 14/20."}
+    },
+    "shadows": [
+      {"name":"float","value":"0 10px 40px -8px rgb(53 51 53 / 0.22), 0 2px 8px rgb(53 51 53 / 0.08)","purpose":"Only for surfaces above the page: drawer, modal, menu, landing hero sheet."}
+    ],
+    "motion": [
+      {"name":"ease-spring-out","value":"cubic-bezier(0.16, 1, 0.3, 1)","purpose":"Drawer (220ms), modal (180ms), menu pop (140ms), progress."},
+      {"name":"state-transition","value":"140ms","purpose":"Hover, colour and border transitions on buttons, fields, nav."},
+      {"name":"pass-from-side","value":"48px translate, opacity 0.5 to 1, view() timeline","purpose":"Landing leg sheets; disabled under reduced motion."}
+    ],
+    "breakpoints": [
+      {"name":"md","value":"768px"},
+      {"name":"lg","value":"1024px"}
+    ]
+  },
+  "components": [
+    {"name":"Primary Button","kind":"button","refersTo":"button-primary","description":"The one amber action per view.","html":"<button class=\"ds-btn ds-btn-primary\">Start documenting</button>","css":".ds-btn{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:9999px;border:1px solid transparent;font:600 14px/20px 'DM Sans Variable',system-ui,sans-serif;cursor:pointer;transition:background-color 140ms,transform 140ms}.ds-btn-primary{background:var(--primary,#e8b923);color:var(--primary-foreground,#353335)}.ds-btn-primary:hover{background:color-mix(in srgb,var(--primary,#e8b923) 88%,var(--foreground,#353335))}.ds-btn:active{transform:scale(.98)}.ds-btn:focus-visible{outline:3px solid color-mix(in srgb,var(--ring,#826400) 40%,transparent);outline-offset:2px}"},
+    {"name":"Outline Button","kind":"button","refersTo":"button-outline","description":"Secondary action beside the primary.","html":"<button class=\"ds-btn-outline\">Import existing docs</button>","css":".ds-btn-outline{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:9999px;border:1px solid var(--border-strong,#dccfa6);background:var(--card,#fff);color:var(--foreground,#353335);font:600 14px/20px 'DM Sans Variable',system-ui,sans-serif;cursor:pointer;transition:background-color 140ms}.ds-btn-outline:hover{background:var(--secondary,#f8f4e4)}.ds-btn-outline:focus-visible{outline:3px solid color-mix(in srgb,var(--ring,#826400) 40%,transparent);outline-offset:2px}"},
+    {"name":"Field","kind":"input","refersTo":"field","description":"Text input with label above and hint below.","html":"<label class=\"ds-label\">Component name</label><input class=\"ds-field\" placeholder=\"Button\"><p class=\"ds-hint\">Used as the export title.</p>","css":".ds-label{display:block;font:600 12px/16px 'DM Sans Variable',system-ui,sans-serif;color:var(--foreground,#353335);margin-bottom:.3rem}.ds-field{width:100%;box-sizing:border-box;min-height:40px;padding:.4rem .75rem;border-radius:8px;border:1px solid var(--input,#8a7f6e);background:var(--background,#fff);color:var(--foreground,#353335);font:400 14px/20px 'DM Sans Variable',system-ui,sans-serif}.ds-field:focus-visible{border-color:var(--ring,#826400);outline:3px solid color-mix(in srgb,var(--ring,#826400) 40%,transparent);outline-offset:2px}.ds-hint{font-size:13px;line-height:18px;color:var(--muted-foreground,#6b6b6b);margin:.3rem 0 0}"},
+    {"name":"Sheet","kind":"card","refersTo":"sheet","description":"White paper on the butter desk; flat, hairline, 20px.","html":"<div class=\"ds-sheet\"><p class=\"ds-sheet-title\">Button</p><p class=\"ds-sheet-body\">Seven of thirteen sections documented.</p></div>","css":".ds-sheet{background:var(--background,#fff);border:1px solid var(--border,#ece5cc);border-radius:20px;padding:24px}.ds-sheet-title{margin:0;font:500 20px/26px 'Newsreader Variable',Georgia,serif;letter-spacing:-.02em;color:var(--foreground,#353335)}.ds-sheet-body{margin:8px 0 0;font:400 14px/20px 'DM Sans Variable',system-ui,sans-serif;color:var(--ink,#4d4a4d)}"},
+    {"name":"Badge","kind":"chip","refersTo":"badge-gold","description":"Pill status label, neutral and gold shown.","html":"<span class=\"ds-badge ds-badge-neutral\">Draft</span> <span class=\"ds-badge ds-badge-gold\">Needs review</span>","css":".ds-badge{display:inline-flex;align-items:center;border-radius:9999px;padding:1px .6rem;font:600 12px/18px 'DM Sans Variable',system-ui,sans-serif;border:1px solid transparent}.ds-badge-neutral{background:var(--secondary,#f8f4e4);color:var(--ink,#4d4a4d);border-color:var(--border,#ece5cc)}.ds-badge-gold{background:var(--primary-soft,#faf4df);color:var(--primary-text,#826400);border-color:var(--border-strong,#dccfa6)}"},
+    {"name":"Rail Link","kind":"nav","refersTo":"rail-link-current","description":"Pill nav item; current page gets amber wash and inset hairline.","html":"<a class=\"ds-rail\" href=\"#\">Home</a> <a class=\"ds-rail\" aria-current=\"page\" href=\"#\">Components</a>","css":".ds-rail{display:inline-flex;align-items:center;padding:.4rem .75rem;border-radius:9999px;color:var(--ink,#4d4a4d);text-decoration:none;font:400 14px/20px 'DM Sans Variable',system-ui,sans-serif;transition:background-color 140ms}.ds-rail:hover{background:var(--secondary,#f8f4e4)}.ds-rail[aria-current='page']{background:var(--primary-soft,#faf4df);color:var(--foreground,#353335);font-weight:600;box-shadow:inset 0 0 0 1px var(--border-strong,#dccfa6)}.ds-rail:focus-visible{outline:3px solid color-mix(in srgb,var(--ring,#826400) 40%,transparent);outline-offset:2px}"},
+    {"name":"Workspace Tab","kind":"nav","refersTo":"rail-link","description":"Underlined tab with ochre active line.","html":"<a class=\"ds-tab\" href=\"#\">Overview</a><a class=\"ds-tab is-active\" href=\"#\">Accessibility</a>","css":".ds-tab{display:inline-flex;padding:.6rem 1rem;margin-bottom:-1px;border-bottom:2px solid transparent;color:var(--muted-foreground,#6b6b6b);font:600 14px/20px 'DM Sans Variable',system-ui,sans-serif;text-decoration:none}.ds-tab:hover{color:var(--foreground,#353335)}.ds-tab.is-active{color:var(--foreground,#353335);border-bottom-color:var(--ring,#826400)}"},
+    {"name":"Gap Marker","kind":"custom","refersTo":"gap-line","description":"Amber-wash line flagging a Not provided value.","html":"<mark class=\"ds-gap\">Accessible name: Not provided</mark>","css":".ds-gap{display:block;border-radius:6px;padding:0 .35rem;background:var(--primary-soft,#faf4df);box-shadow:inset 0 0 0 1px var(--border-strong,#dccfa6);color:var(--foreground,#353335);font:400 14px/20px 'DM Sans Variable',system-ui,sans-serif}"}
+  ],
+  "narrative": {
+    "northStar": "White Paper on a Butter Desk",
+    "overview": "Bauk inherits Ordo's world as a binding brand commitment. The page is a warm butter desk (#fcfaf3); everything you work on is a white sheet laid on it, bounded by a hairline and a 20px corner. Charcoal ink, one amber fill, ochre for accent text. Nothing glows, nothing gradients. The product's job is to make documentation gaps visible, so the system keeps its loudest colour for exactly two things: the primary action and the gap marker.",
+    "keyCharacteristics": [
+      "Flat sheets on a tinted desk; hairline borders, not shadows",
+      "One amber (#e8b923) per view, on the primary pill or the gap marker",
+      "Pill buttons, pill nav, pill badges; 20px sheets and drawers; 8px fields",
+      "Newsreader 500 for display/titles, DM Sans for all UI",
+      "Light and dark themes chosen by the user; print is always white paper",
+      "Two density modes (comfortable, compact) driven by CSS variables"
+    ],
+    "rules": [
+      {"name":"The One Amber Rule","body":"Amber fill belongs to the primary action and the gap marker. A view holds one primary pill; it never decorates, fills charts, or highlights unrelated content.","section":"colors"},
+      {"name":"The Ochre Text Rule","body":"Amber never carries text on light surfaces. Accent text uses ochre (#826400) for AA contrast.","section":"colors"},
+      {"name":"The Serif-For-Titles Rule","body":"Newsreader is for headings and the wordmark; buttons, labels, nav and data stay in DM Sans.","section":"typography"},
+      {"name":"The Sentence-Case Rule","body":"Labels and tags are sentence case at 12-13px with weight 600. No letter-spaced uppercase kickers.","section":"typography"},
+      {"name":"The Plane Rule","body":"Shadow means \"above the page\". Resting cards and sheets never carry one.","section":"elevation"}
+    ],
+    "dos": [
+      "Do put the page on Butter Desk (#fcfaf3) and the work on White Sheet with a 1px hairline and 20px radius.",
+      "Do keep one amber primary pill per view and use amber wash only for current state and the gap marker.",
+      "Do use ochre (#826400) for accent text and the focus ring; keep the 3px, 40% ring with 2px offset on every interactive element.",
+      "Do set titles in Newsreader 500 and everything else in DM Sans.",
+      "Do show status with words or icons alongside colour; honour `prefers-reduced-motion`.",
+      "Do make print render as white paper with dark ink."
+    ],
+    "donts": [
+      "Don't use gradients or glows; the world is flat.",
+      "Don't put a shadow on a resting card or sheet; Float is only for surfaces above the page.",
+      "Don't use amber as text colour on light surfaces or introduce a second accent hue.",
+      "Don't use square buttons or sub-pill nav; pressable things are pills.",
+      "Don't fabricate proof (testimonials, counts, logos, pricing, benchmarks); real exports are the imagery.",
+      "Don't invent a second illustration style next to the cube logo."
+    ]
+  }
+}

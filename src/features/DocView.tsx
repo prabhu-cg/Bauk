@@ -56,7 +56,7 @@ const Tok = ({ v }: { v: string[] }) => <span className="inline-flex flex-wrap g
 export function DocView({ c }: { c: Component }) {
   const p = c.purpose, b = c.behaviour, a = c.accessibility, u = c.usage, r = c.responsive, im = c.implementation
   return (
-    <article className="card !p-8 max-sm:!p-5">
+    <article className="sheet p-8 max-sm:p-5">
       <header className="mb-6">
         {has(c.description) ? <div className="text-[16px] leading-6 text-ink"><RichText c={c} text={c.description} /></div> : <p className="mt-2 text-muted">No description provided.</p>}
         <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
@@ -80,9 +80,9 @@ export function DocView({ c }: { c: Component }) {
       </Sec>
 
       <Sec c={c} k="variants" title="Variants">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col divide-y divide-[var(--border)]">
           {c.variants.filter((x) => has(x.name)).map((v) => (
-            <div key={v.id} className="rounded-xl border hair p-4">
+            <div key={v.id} className="py-3 first:pt-0">
               <h3>{v.name}</h3>
               {has(v.description) && <p className="mt-1 mb-0">{v.description}</p>}
               {has(v.intendedUsage) && <p className="t-caption mt-2 mb-0"><strong>Intended usage:</strong> {v.intendedUsage}</p>}
@@ -110,9 +110,9 @@ export function DocView({ c }: { c: Component }) {
       </Sec>
 
       <Sec c={c} k="states" title="States">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col divide-y divide-[var(--border)]">
           {c.states.filter((x) => has(x.name)).map((s) => (
-            <div key={s.id} className="rounded-xl border hair p-4">
+            <div key={s.id} className="py-3 first:pt-0">
               <h3>{s.name}</h3>
               <div className="mt-2 flex flex-col gap-2">
                 <F c={c} label="Trigger" v={s.trigger} /><F c={c} label="Visual" v={s.visual} /><F c={c} label="Interaction" v={s.interaction} /><F c={c} label="Accessibility" v={s.accessibility} />

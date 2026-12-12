@@ -96,7 +96,7 @@ b, strong { font-weight: 600; }
 .t-caption { font-size: 13px; line-height: 18px; }
 .t-title { font-size: 15px; line-height: 20.6px; font-weight: 600; color: var(--foreground); }
 .tabular, table, .tnum { font-variant-numeric: tabular-nums; }
-a { color: var(--primary-text); text-underline-offset: 3px; }
+@layer base { a { color: var(--primary-text); text-underline-offset: 3px; } }
 code, pre, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; }
 code { background: var(--secondary); border-radius: 6px; padding: 1px 5px; }
 ::selection { background: var(--primary-soft); color: var(--foreground); }
@@ -111,6 +111,7 @@ code { background: var(--secondary); border-radius: 6px; padding: 1px 5px; }
 .skip-link:focus { top: 0.75rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
+@layer components {
 /* ── Buttons: pill, one amber primary per view ────────────── */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; height: 2.5rem; padding: 0 1.125rem;
@@ -151,6 +152,21 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary-text);
 
 /* ── Surfaces ─────────────────────────────────────────────── */
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: var(--card-pad); }
+/* A sheet of paper on the butter desk: the working surface for forms and documents. */
+.sheet { background: var(--background); border: 1px solid var(--border); border-radius: 20px; }
+.app-header { background: var(--surface); }
+.ws-tab {
+  display: inline-flex; align-items: center; gap: 0.25rem; margin-bottom: -1px; padding: 0.6rem 1rem; border-bottom: 2px solid transparent; color: var(--muted-foreground);
+  font-weight: 600; text-decoration: none; white-space: nowrap; transition: color 140ms, border-color 140ms;
+}
+.ws-tab:hover { color: var(--foreground); }
+.ws-tab.is-active { color: var(--foreground); border-bottom-color: var(--ring); }
+.rail-link {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem; border-radius: 9999px; color: var(--ink); text-decoration: none; white-space: nowrap;
+  transition: background-color 140ms;
+}
+.rail-link:hover { background: var(--secondary); }
+.rail-link[aria-current='page'] { background: var(--primary-soft); color: var(--foreground); font-weight: 600; box-shadow: inset 0 0 0 1px var(--border-strong); }
 .hair { border-color: var(--border); }
 .row-pad { padding-block: var(--row-pad); }
 
@@ -170,6 +186,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary-text);
 .alert-warning { background: var(--warning-soft); color: var(--foreground); border-color: color-mix(in srgb, var(--warning) 35%, transparent); }
 .alert-danger { background: var(--destructive-soft); color: var(--foreground); border-color: color-mix(in srgb, var(--destructive) 35%, transparent); }
 .alert-success { background: var(--success-soft); color: var(--foreground); border-color: color-mix(in srgb, var(--success) 35%, transparent); }
+
+}
 
 /* ── Native <dialog>: drawer + centred dialog ─────────────── */
 dialog { color: var(--ink); padding: 0; border: 0; max-width: none; max-height: none; }
@@ -214,6 +232,7 @@ dialog.modal[open] { opacity: 1; transform: none; }
 @keyframes fade { from { opacity: 0; } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
+@layer components {
 /* ── App shell ────────────────────────────────────────────── */
 .nav-link {
   display: flex; align-items: center; gap: 0.65rem; padding: 0.5rem 0.75rem; border-radius: 9999px; color: var(--ink); text-decoration: none; font-weight: 500;
@@ -236,6 +255,8 @@ table.data tr:last-child td { border-bottom: 0; }
 
 pre.code { background: var(--secondary); border: 1px solid var(--border); border-radius: 12px; padding: 0.875rem 1rem; overflow: auto; margin: 0; color: var(--foreground); line-height: 1.55; tab-size: 2; }
 
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
   dialog.drawer, dialog.modal { transform: none !important; }
@@ -252,3 +273,34 @@ pre.code { background: var(--secondary); border: 1px solid var(--border); border
   main { padding: 0 !important; }
   .card { border-color: #ccc; break-inside: avoid; }
 }
+
+/* ── Landing: the handoff relay ───────────────────────────── */
+.btn-lg { height: 3rem; padding: 0 1.5rem; font-size: 15px; }
+.landing { background: var(--surface); overflow-x: clip; }
+.landing-display { font-size: clamp(44px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -0.03em; margin: 0; }
+.landing-h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.12; letter-spacing: -0.02em; }
+.hero-stack { position: relative; padding: 0 0 0 1.25rem; }
+.hero-back { position: absolute; inset: 1.1rem 0 -1rem 2.4rem; background: var(--secondary); }
+.hero-front { position: relative; box-shadow: var(--shadow-float); }
+.relay { position: relative; }
+.relay::before { content: ''; position: absolute; top: 0; bottom: 5rem; left: 50%; width: 1px; background: var(--border-strong); display: none; }
+@media (min-width: 1024px) { .relay::before { display: block; } }
+.leg-node { display: none; position: absolute; top: 0.35rem; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 9999px; background: var(--surface); border: 1.5px solid var(--border-strong); box-shadow: 0 0 0 5px var(--surface); }
+/* The one gap the page follows: amber is reserved for the action and this marker. */
+.gap-line { background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--foreground); }
+mark.gap-line { display: block; border-radius: 6px; padding: 0 0.35rem; margin: 0 -0.35rem; }
+@media (min-width: 1024px) { .leg-node { display: block; } }
+.faq summary:focus-visible { border-radius: 8px; }
+
+/* One authored moment: each sheet is passed in from the previous leg's side. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes pass-from-left { from { transform: translateX(-48px); opacity: 0.5; } to { transform: none; opacity: 1; } }
+    @keyframes pass-from-right { from { transform: translateX(48px); opacity: 0.5; } to { transform: none; opacity: 1; } }
+    .leg[data-side='left'] .leg-sheet { animation: pass-from-left linear both; animation-timeline: view(); animation-range: entry 5% cover 30%; }
+    .leg[data-side='right'] .leg-sheet { animation: pass-from-right linear both; animation-timeline: view(); animation-range: entry 5% cover 30%; }
+  }
+}
+
+/* Heading focused programmatically after a section change: announce, don't outline. */
+#sec-title:focus { outline: none; }

@@ -40,7 +40,7 @@ export function NewComponentDrawer({ templateId, onClose }: { templateId: string
       c.id = effectiveId; c.name = name.trim(); c.category = category.trim()
       await save(c)
       onClose()
-      nav(`/components/${c.id}?edit=identity`)
+      nav(`/app/components/${c.id}/edit/identity`)
     } catch (err) {
       toast((err as Error).message, 'error')
     } finally { setBusy(false) }

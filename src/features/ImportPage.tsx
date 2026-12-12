@@ -55,7 +55,7 @@ export function ImportPage() {
       }
       toast(`Imported ${done} component${done === 1 ? '' : 's'}. Review any imported notes in the editor.`)
       setRes(null)
-      nav(done === 1 ? `/components/${lastId}` : '/components')
+      nav(done === 1 ? `/app/components/${lastId}/preview` : '/app/components')
     } catch (e) { toast((e as Error).message, 'error') } finally { setBusy(false) }
   }
 

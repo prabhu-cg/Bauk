@@ -6,3 +6,8 @@ playwright-report
 .DS_Store
 .vercel
 .env*
+.impeccable/review
+.impeccable/mocks
+.impeccable/build
+*.tsbuildinfo
+.impeccable/hook.cache.json

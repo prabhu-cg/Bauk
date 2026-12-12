@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { DocStatusBadge } from '@/components/ui/badges'
 import { ConfirmDialog, Menu } from '@/components/ui/overlays'
 import { Icon } from '@/components/ui/icons'
+import { Progress } from '@/components/Progress'
 import { SelectField, TextField } from '@/components/ui/fields'
 import { completeness, DOC_STATUSES, type Component } from '@/schema/component'
 import { RenameDrawer } from './RenameDrawer'
@@ -34,7 +35,7 @@ export function ComponentsPage() {
   return (
     <>
       <PageHeader title="Components" lead={`${components.length} component${components.length === 1 ? '' : 's'} stored in this browser.`}
-        actions={<Link to="/create" className="btn btn-primary"><Icon name="plus" size={16} />Create component</Link>} />
+        actions={<Link to="/app/create" className="btn btn-primary"><Icon name="plus" size={16} />Create component</Link>} />
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="min-w-[14rem] flex-1 sm:max-w-sm"><TextField label="Search" type="search" placeholder="Name, ID, category or tag" value={q} onChange={(e) => setQ(e.target.value)} /></div>
@@ -47,16 +48,16 @@ export function ComponentsPage() {
       </div>
 
       {ready && components.length === 0 ? (
-        <div className="card text-center">
+        <div className="sheet p-10 text-center">
           <p className="t-title m-0">Nothing here yet</p>
           <p className="mt-1 text-muted">Create your first component or import existing documentation.</p>
           <div className="mt-4 flex justify-center gap-2">
-            <Link to="/create" className="btn btn-primary btn-sm">Create component</Link>
-            <Link to="/import" className="btn btn-outline btn-sm">Import</Link>
+            <Link to="/app/create" className="btn btn-primary btn-sm">Create component</Link>
+            <Link to="/app/import" className="btn btn-outline btn-sm">Import</Link>
           </div>
         </div>
       ) : (
-        <div className="card overflow-x-auto !p-0">
+        <div className="sheet overflow-x-auto !p-0">
           <table className="data">
             <caption className="sr-only">Components</caption>
             <thead><tr><th scope="col">Name</th><th scope="col">Category</th><th scope="col">Status</th><th scope="col">Sections</th><th scope="col">Updated</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
@@ -66,17 +67,17 @@ export function ComponentsPage() {
                 return (
                   <tr key={c.id}>
                     <td>
-                      <Link to={`/components/${c.id}`} className="t-title no-underline hover:underline">{c.name || 'Untitled component'}</Link>
+                      <Link to={`/app/components/${c.id}/preview`} className="t-title no-underline hover:underline">{c.name || 'Untitled component'}</Link>
                       <div className="t-caption text-muted"><code>{c.id}</code></div>
                     </td>
                     <td>{c.category || <span className="text-muted">—</span>}</td>
                     <td><DocStatusBadge status={c.docStatus} /></td>
-                    <td className="tnum whitespace-nowrap">{comp.provided} / {comp.total}</td>
+                    <td className="tnum whitespace-nowrap"><div className="flex items-center gap-2"><div className="w-16"><Progress value={comp.provided} max={comp.total} label={`${c.name || c.id} sections provided`} /></div><span>{comp.provided}/{comp.total}</span></div></td>
                     <td className="tnum t-caption whitespace-nowrap text-muted">{new Date(c.updatedAt).toLocaleDateString()}</td>
                     <td className="text-right">
                       <Menu label={`Actions for ${c.name || c.id}`} items={[
-                        { label: 'Open', icon: 'file', onSelect: () => nav(`/components/${c.id}`) },
-                        { label: 'Edit', icon: 'edit', onSelect: () => nav(`/components/${c.id}?edit=identity`) },
+                        { label: 'Open', icon: 'file', onSelect: () => nav(`/app/components/${c.id}/preview`) },
+                        { label: 'Edit', icon: 'edit', onSelect: () => nav(`/app/components/${c.id}/edit/identity`) },
                         { label: 'Rename…', icon: 'edit', onSelect: () => setRen(c) },
                         { label: 'Duplicate', icon: 'copy', onSelect: async () => { try { const d = await duplicate(c.id); if (d) toast(`Duplicated as “${d.name}”.`) } catch (e) { toast((e as Error).message, 'error') } } },
                         { label: `Download ${prefs.export.defaultFormat === 'markdown' ? 'Markdown' : prefs.export.defaultFormat.toUpperCase()}`, icon: 'download', onSelect: () => downloadComponent(c, prefs.export.defaultFormat, prefs.export) },

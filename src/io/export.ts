@@ -49,6 +49,8 @@ const list = (items: string[]) => items.filter(has).map((i) => `- ${i.trim()}`).
 
 export function toMarkdown(c: Component, prefs: ExportPrefs = defaultExportPrefs): string {
   const out: string[] = []
+  // Inside a documented section, an empty field is stated, not silently omitted.
+  const gfield = (label: string, v: string) => (has(v) ? field(label, v) : prefs.showGaps ? `**${label}:** _Not provided._\n\n` : '')
   const push = (s: string) => out.push(s.replace(/\n{3,}/g, '\n\n').trimEnd() + '\n')
 
   push(`# ${c.name || 'Untitled component'}`)
@@ -88,7 +90,7 @@ export function toMarkdown(c: Component, prefs: ExportPrefs = defaultExportPrefs
 
   section('purpose', 'Purpose', () => {
     const p = c.purpose
-    let s = field('Problem', p.problem) + field('Primary purpose', p.primaryPurpose) + field('Intended users', p.intendedUsers)
+    let s = gfield('Problem', p.problem) + gfield('Primary purpose', p.primaryPurpose) + gfield('Intended users', p.intendedUsers)
     if (p.whenToUse.some(has)) s += `### When to use\n\n${list(p.whenToUse)}\n\n`
     if (p.whenNotToUse.some(has)) s += `### When not to use\n\n${list(p.whenNotToUse)}\n\n`
     return s
@@ -128,33 +130,33 @@ export function toMarkdown(c: Component, prefs: ExportPrefs = defaultExportPrefs
 
   section('behaviour', 'Behaviour', () => {
     const b = c.behaviour
-    return field('User interactions', b.userInteractions) + field('Keyboard interactions', b.keyboard) + field('Mouse interactions', b.mouse) +
-      field('Touch interactions', b.touch) + field('Events', b.events) + field('Validation', b.validation) + field('Loading behaviour', b.loading) +
-      field('Error handling', b.errorHandling) + field('Empty behaviour', b.empty) + field('Form integration', b.formIntegration) + field('Other', b.other)
+    return gfield('User interactions', b.userInteractions) + gfield('Keyboard interactions', b.keyboard) + gfield('Mouse interactions', b.mouse) +
+      gfield('Touch interactions', b.touch) + gfield('Events', b.events) + gfield('Validation', b.validation) + gfield('Loading behaviour', b.loading) +
+      gfield('Error handling', b.errorHandling) + gfield('Empty behaviour', b.empty) + gfield('Form integration', b.formIntegration) + gfield('Other', b.other)
   })
 
   section('accessibility', 'Accessibility', () => {
     const a = c.accessibility
-    return field('Semantic element', a.semanticElement) + field('Accessible name', a.accessibleName) + field('Accessible description', a.accessibleDescription) +
-      field('Keyboard navigation', a.keyboardNavigation) + field('Focus management', a.focusManagement) + field('Screen-reader behaviour', a.screenReader) +
-      field('ARIA attributes', a.aria) + field('Contrast considerations', a.contrast) + field('Reduced motion', a.reducedMotion) + field('Error announcements', a.errorAnnouncements) +
+    return gfield('Semantic element', a.semanticElement) + gfield('Accessible name', a.accessibleName) + gfield('Accessible description', a.accessibleDescription) +
+      gfield('Keyboard navigation', a.keyboardNavigation) + gfield('Focus management', a.focusManagement) + gfield('Screen-reader behaviour', a.screenReader) +
+      gfield('ARIA attributes', a.aria) + gfield('Contrast considerations', a.contrast) + gfield('Reduced motion', a.reducedMotion) + gfield('Error announcements', a.errorAnnouncements) +
       '_Documented by the author. Completing these fields does not certify WCAG conformance._\n'
   })
 
   section('usage', 'Usage guidelines', () => {
     const u = c.usage
-    let s = field('Recommended usage', u.recommended) + field('Incorrect usage', u.incorrect)
+    let s = gfield('Recommended usage', u.recommended) + gfield('Incorrect usage', u.incorrect)
     if (u.dos.some(has)) s += `### Do\n\n${list(u.dos)}\n\n`
     if (u.donts.some(has)) s += `### Don't\n\n${list(u.donts)}\n\n`
-    return s + field('Content guidelines', u.content) + field('Design consistency rules', u.consistency)
+    return s + gfield('Content guidelines', u.content) + gfield('Design consistency rules', u.consistency)
   })
 
   section('responsive', 'Responsive behaviour', () => {
     const r = c.responsive
-    let s = field('Desktop', r.desktop) + field('Tablet', r.tablet) + field('Mobile', r.mobile)
+    let s = gfield('Desktop', r.desktop) + gfield('Tablet', r.tablet) + gfield('Mobile', r.mobile)
     const bps = r.breakpoints.filter((b) => has(b.name) || has(b.value))
     if (bps.length) s += `### Breakpoints\n\n${bps.map((b) => `- **${b.name || 'Unnamed'}**${has(b.value) ? ` (${b.value})` : ''}${has(b.changes) ? ` — ${b.changes.trim().replace(/\n+/g, ' ')}` : ''}`).join('\n')}\n\n`
-    return s + field('Layout changes', r.layoutChanges) + field('Visibility changes', r.visibilityChanges) + field('Touch considerations', r.touch)
+    return s + gfield('Layout changes', r.layoutChanges) + gfield('Visibility changes', r.visibilityChanges) + gfield('Touch considerations', r.touch)
   })
 
   section('tokens', 'Design tokens', () => {

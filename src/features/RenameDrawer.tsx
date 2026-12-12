@@ -3,12 +3,13 @@ import { Drawer } from '@/components/ui/overlays'
 import { TextField } from '@/components/ui/fields'
 import { useLibrary } from '@/app/store'
 import { slugify, type Component } from '@/schema/component'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 
 export function RenameDrawer({ component, onClose }: { component: Component | null; onClose: () => void }) {
   const { components, rename, toast } = useLibrary()
   const nav = useNavigate()
   const params = useParams()
+  const loc = useLocation()
   const [name, setName] = useState('')
   const [id, setId] = useState('')
   useEffect(() => { if (component) { setName(component.name); setId(component.id) } }, [component])
@@ -21,7 +22,7 @@ export function RenameDrawer({ component, onClose }: { component: Component | nu
     try {
       await rename(component.id, { ...component, name: name.trim(), id })
       toast('Renamed.')
-      if (params.id === component.id && id !== component.id) nav(`/components/${id}`, { replace: true })
+      if (params.id === component.id && id !== component.id) nav(`/app/components/${id}/${loc.pathname.split('/').slice(4).join('/')}`.replace(/\/$/, ''), { replace: true })
       onClose()
     } catch (e2) { toast((e2 as Error).message, 'error') }
   }

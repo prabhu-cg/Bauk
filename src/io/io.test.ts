@@ -39,6 +39,13 @@ describe('exports derive from the canonical schema', () => {
     expect(md).toContain('_Not provided._')
     expect(toMarkdown(newComponent({ id: 'x', name: 'X' }), { showGaps: false, includeCompleteness: false, defaultFormat: 'markdown' })).not.toContain('Not provided')
   })
+  it('Markdown states empty fields inside a documented section', () => {
+    const c = newComponent({ id: 'x', name: 'X' }); c.accessibility.semanticElement = 'button'
+    const md = toMarkdown(c)
+    expect(md).toContain('**Semantic element:** button')
+    expect(md).toContain('**Accessible name:** _Not provided._')
+    expect(toMarkdown(c, { showGaps: false, includeCompleteness: false, defaultFormat: 'markdown' })).not.toContain('Accessible name')
+  })
   it('Markdown never claims certification', () => {
     expect(toMarkdown(rich()).toLowerCase()).toContain('does not certify')
   })

@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Icon } from '@/components/ui/icons'
 import { LevelBadge, StatusBadge } from '@/components/ui/badges'
-import { SelectField, TextField } from '@/components/ui/fields'
+import { TextField } from '@/components/ui/fields'
 import { sectionHasContent, sectionStatus, SECTION_LABELS, uid, type Component, type KeyValue, type SectionKey } from '@/schema/component'
 import type { Issue } from '@/schema/validate'
 
@@ -9,7 +9,7 @@ export function SectionShell({ title, description, children }: { title: string; 
   return (
     <section aria-labelledby="sec-title" className="flex flex-col gap-6">
       <div>
-        <h3 id="sec-title" className="font-display !text-[22px] !leading-[28px] !font-medium" tabIndex={-1}>{title}</h3>
+        <h2 id="sec-title" className="!text-[24px] !leading-[30px]" tabIndex={-1}>{title}</h2>
         {description && <p className="hint !mt-1">{description}</p>}
       </div>
       {children}
@@ -17,36 +17,47 @@ export function SectionShell({ title, description, children }: { title: string; 
   )
 }
 
-/** Explicit Unknown / Not applicable declaration. Never auto-filled. */
+/** Provenance line. Empty sections can be declared unknown / not applicable; filled ones just show their status. */
 export function StatusControl({ c, section, update }: { c: Component; section: SectionKey; update: (fn: (d: Component) => void) => void }) {
   const has = sectionHasContent(c, section)
+  const cur = c.sectionStatus[section] ?? ''
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border hair bg-surface p-3">
-      <div className="w-56">
-        <SelectField label="Section status" disabled={has} value={has ? '' : c.sectionStatus[section] ?? ''}
-          onChange={(e) => update((d) => { if (e.target.value) d.sectionStatus[section] = e.target.value as 'unknown'; else delete d.sectionStatus[section] })}>
-          <option value="">{has ? 'Provided' : 'Not provided yet'}</option>
-          <option value="unknown">Unknown</option>
-          <option value="not-applicable">Not applicable</option>
-        </SelectField>
-      </div>
-      <div className="pb-1.5"><StatusBadge status={sectionStatus(c, section)} /></div>
-      <p className="hint !mt-0 min-w-[14rem] flex-1">{has ? 'This section has content, so it is exported as provided.' : 'Leave as “not provided”, or say explicitly that it is unknown or does not apply. Bauk never fills gaps for you.'}</p>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2" data-testid="section-status">
+      <StatusBadge status={sectionStatus(c, section)} />
+      {has ? (
+        <span className="t-caption text-muted">Has content, so it is exported as provided.</span>
+      ) : (
+        <div className="flex items-center gap-2">
+          <label htmlFor={`st-${section}`} className="t-caption text-muted">If there is nothing to write, mark it:</label>
+          <select id={`st-${section}`} className="field !min-h-0 !w-auto !py-1 !text-[13px]" value={cur}
+            onChange={(e) => update((d) => { if (e.target.value) d.sectionStatus[section] = e.target.value as 'unknown'; else delete d.sectionStatus[section] })}>
+            <option value="">Not provided yet</option>
+            <option value="unknown">Unknown</option>
+            <option value="not-applicable">Not applicable</option>
+          </select>
+        </div>
+      )}
     </div>
   )
 }
 
 export function SectionIssues({ issues }: { issues: Issue[] }) {
   if (!issues.length) return null
+  const n = (l: Issue['level']) => issues.filter((i) => i.level === l).length
+  const errors = n('error')
   return (
-    <div className="rounded-xl border hair bg-card p-3" aria-label="Checks for this section">
-      <p className="t-label m-0 mb-2 text-muted">Checks for this section</p>
-      <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+    <details className="group border-y hair">
+      <summary className="flex cursor-pointer list-none items-center gap-2 py-2.5 [&::-webkit-details-marker]:hidden">
+        <Icon name="chevron" size={14} className="shrink-0 text-muted transition-transform group-open:rotate-90" />
+        <span className="t-caption tnum font-semibold text-foreground">Checks</span>
+        <span className="t-caption tnum text-muted">{errors} error{errors === 1 ? '' : 's'} · {n('warning')} warning{n('warning') === 1 ? '' : 's'} · {n('suggestion')} suggestion{n('suggestion') === 1 ? '' : 's'}</span>
+      </summary>
+      <ul className="m-0 flex list-none flex-col gap-1.5 pb-3 pl-6">
         {issues.map((i, k) => (
           <li key={k} className="flex items-start gap-2"><LevelBadge level={i.level} /><span className="t-caption pt-px">{i.message}</span></li>
         ))}
       </ul>
-    </div>
+    </details>
   )
 }
 
@@ -65,11 +76,11 @@ export function ItemList<T extends { id: string }>({ items, label, noun, title, 
         <h4 className="t-label text-muted">{label} <span className="tnum">({items.length})</span></h4>
       </div>
       {items.length === 0 && <p className="hint !mt-0 mb-3">{emptyHint ?? `No ${noun}s yet.`}</p>}
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+      <ul className="m-0 flex list-none flex-col border-t hair p-0">
         {items.map((it, idx) => (
-          <li key={it.id}>
-            <details className="group rounded-xl border hair bg-card" open={justAdded === it.id || undefined}>
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+          <li key={it.id} className="border-b hair">
+            <details className="group" open={justAdded === it.id || undefined}>
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-1 py-3 [&::-webkit-details-marker]:hidden">
                 <Icon name="chevron" size={14} className="shrink-0 text-muted transition-transform group-open:rotate-90" />
                 <span className="t-title min-w-0 flex-1 truncate">{title(it, idx) || <span className="text-muted">Untitled {noun}</span>}</span>
                 <span className="flex shrink-0 items-center" onClick={(e) => e.preventDefault()}>
@@ -78,7 +89,7 @@ export function ItemList<T extends { id: string }>({ items, label, noun, title, 
                   <button type="button" className="btn btn-ghost btn-icon btn-xs" aria-label={`Remove ${noun} ${title(it, idx) || idx + 1}`} onClick={() => onRemove(idx)}><Icon name="trash" size={14} /></button>
                 </span>
               </summary>
-              <div className="flex flex-col gap-4 border-t hair p-4">{render(it, idx)}</div>
+              <div className="flex flex-col gap-4 pb-5 pl-6 pr-1">{render(it, idx)}</div>
             </details>
           </li>
         ))}

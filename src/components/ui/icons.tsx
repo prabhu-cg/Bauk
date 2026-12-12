@@ -28,7 +28,7 @@ const P: Record<string, string> = {
 
 export function Icon({ name, size = 18, ...rest }: { name: keyof typeof P | string; size?: number } & SVGProps<SVGSVGElement>) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...rest}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'more' ? 3.6 : 1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...rest}>
       <path d={P[name] ?? ''} />
     </svg>
   )
@@ -38,7 +38,7 @@ export function Icon({ name, size = 18, ...rest }: { name: keyof typeof P | stri
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg height={size} width={(size * 108) / 128} viewBox="0 0 108 128" fill="none" aria-hidden="true" focusable="false">
-      <path d="M54.1049 62.2251L0 29.8597L54.8431 0L108 31.1126L54.1049 62.2251Z" fill="#F8F4E4" />
+      <path d="M54.1049 62.2251L0 29.8597L54.8431 0L108 31.1126L54.1049 62.2251Z" fill="#EAD27A" />
       <path d="M54.1049 128L0 96.629V29.8597L54.1049 62.0786V128Z" fill="#353535" />
       <path d="M108 96.4698L54.1049 127.791V62.0163L108 31.1126V96.4698Z" fill="#D4A615" />
       <path d="M33.5534 97.0963L22.0194 80.3915L33.5534 72.6656V63.8956L12.1631 77.2594L33.5534 106.284V97.0963Z" fill="white" />

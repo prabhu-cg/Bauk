@@ -4,12 +4,12 @@ import { Icon, Logo } from '@/components/ui/icons'
 import { useLibrary } from './store'
 
 const NAV = [
-  { to: '/', label: 'Home', icon: 'home', end: true },
-  { to: '/components', label: 'Components', icon: 'grid' },
-  { to: '/create', label: 'Create Component', icon: 'plus' },
-  { to: '/import', label: 'Import', icon: 'upload' },
-  { to: '/templates', label: 'Templates', icon: 'layers' },
-  { to: '/settings', label: 'Settings', icon: 'settings' },
+  { to: '/app', label: 'Home', icon: 'home', end: true },
+  { to: '/app/components', label: 'Components', icon: 'grid' },
+  { to: '/app/create', label: 'Create component', icon: 'plus' },
+  { to: '/app/import', label: 'Import', icon: 'upload' },
+  { to: '/app/templates', label: 'Templates', icon: 'layers' },
+  { to: '/app/settings', label: 'Settings', icon: 'settings' },
 ]
 
 export function AppShell() {
@@ -33,9 +33,9 @@ export function AppShell() {
         className={`fixed inset-y-0 left-0 z-30 flex w-60 flex-col border-r hair bg-surface px-3 py-4 transition-transform duration-200 lg:translate-x-0 ${navOpen ? 'translate-x-0' : '-translate-x-full'}`}
         aria-label="Primary"
       >
-        <Link to="/" className="mb-6 flex items-center gap-2.5 rounded-full px-2 py-1 no-underline">
-          <Logo />
-          <span className="font-display text-[22px] leading-none text-foreground">Bauk</span>
+        <Link to="/app" className="mb-7 flex items-center gap-3 rounded-full px-3 py-1 no-underline" aria-label="Bauk home">
+          <Logo size={30} />
+          <span className="font-display text-[24px] leading-none text-foreground">Bauk</span>
         </Link>
         <nav aria-label="Main">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
@@ -48,16 +48,18 @@ export function AppShell() {
             ))}
           </ul>
         </nav>
-        <p className="t-caption mt-auto px-3 text-muted">Local-first. Your data never leaves this browser.</p>
+        <div className="mt-auto flex flex-col gap-3 px-3">
+          <Link to="/" className="t-caption text-muted no-underline hover:text-foreground">← About Bauk</Link>
+          <p className="t-caption m-0 text-muted">Stored only in this browser. No account, no AI.</p>
+        </div>
       </aside>
       {navOpen && <div className="fixed inset-0 z-20 bg-[var(--scrim)] lg:hidden" onClick={() => setNavOpen(false)} aria-hidden="true" />}
 
       <div className="lg:pl-60">
-        <header className="app-header sticky top-0 z-10 flex h-14 items-center gap-3 border-b hair bg-surface/95 px-4 backdrop-blur-sm sm:px-6">
+        <header className="app-header sticky top-0 z-10 flex h-14 items-center gap-3 px-4 sm:px-8">
           <button type="button" className="btn btn-ghost btn-icon lg:hidden" aria-label="Open navigation" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
             <Icon name="menu" />
           </button>
-          <p className="t-caption m-0 hidden text-muted sm:block">Your design system, ready for AI.</p>
           <div className="ml-auto flex items-center gap-1">
             <button type="button" className="btn btn-ghost btn-sm" aria-pressed={dark}
               onClick={() => setPrefs({ ...prefs, theme: dark ? 'light' : 'dark' })}>
@@ -67,7 +69,7 @@ export function AppShell() {
           </div>
         </header>
 
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-8 outline-none sm:px-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 outline-none sm:px-8">
           {storageError && (
             <div className="alert alert-danger mb-6" role="alert">
               <Icon name="alert" className="mt-0.5 shrink-0" />
