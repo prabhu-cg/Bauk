@@ -140,7 +140,8 @@ function Laptop() {
     <figure className="laptop m-0" aria-label="Bauk open on a component being documented">
       <div className="laptop-lid">
         <div className="laptop-notch" aria-hidden="true" />
-        <img src={`${import.meta.env.BASE_URL}app-screen.jpg`} width={2000} height={1250} alt="The Bauk editor on the Properties section of a Tabs component, with a progress rail of sections and one still marked unknown." className="laptop-screen" />
+        <img src={`${import.meta.env.BASE_URL}app-screen.jpg`} width={2000} height={1250} alt="The Bauk editor on the Properties section of a Tabs component, with a progress rail of sections and one still marked unknown." className="laptop-screen laptop-light" />
+        <img src={`${import.meta.env.BASE_URL}app-screen-dark.jpg`} width={2000} height={1250} alt="" aria-hidden="true" className="laptop-screen laptop-dark" />
       </div>
       <div className="laptop-base" aria-hidden="true" />
     </figure>
