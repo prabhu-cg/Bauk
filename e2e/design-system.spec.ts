@@ -21,7 +21,7 @@ const newProject = async (page: Page, name: string) => {
   await page.getByRole('button', { name: 'New project' }).click()
   await page.getByLabel('Project name').fill(name)
   await page.getByRole('button', { name: 'Create project' }).click()
-  await expect(page.getByRole('heading', { name: 'Design System', level: 1 })).toBeVisible()
+  await expect(page).toHaveURL(/#\/app$/) // a new project opens at Home
 }
 
 test('a Bauk 1.0 database is upgraded in place without losing anything', async ({ page }) => {
@@ -340,4 +340,32 @@ test('the project dropdown can create and manage projects', async ({ page }) => 
   await expect(sw).toHaveValue('default')
   await expect(page).toHaveURL(/#\/app$/)
   await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+})
+
+test('switching project from a shared page returns to the project area', async ({ page }) => {
+  await newProject(page, 'Another')
+  const sw = page.getByRole('combobox', { name: 'Project' })
+  for (const [link, area, heading] of [['Templates', /templates/, 'Templates'], ['Settings', /settings/, 'Settings'], ['Sample project', /samples/, 'Meadow design system']] as const) {
+    await page.getByRole('navigation', { name: 'Shared by all projects' }).getByRole('link', { name: link }).click()
+    await expect(page).toHaveURL(area)
+    await expect(page.getByRole('heading', { name: heading, level: 1 })).toBeVisible() // the page has rendered
+    await sw.selectOption(await sw.inputValue() === 'default' ? 'another' : 'default')
+    await expect(page).toHaveURL(/#\/app$/)
+    await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+  }
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /Templates|Settings|Sample/ })).toHaveCount(0)
+})
+
+test('switching project always lands on Home, whatever page you were on', async ({ page }) => {
+  await tpl(page, 'button', 'Button')
+  await newProject(page, 'Elsewhere')
+  const sw = page.getByRole('combobox', { name: 'Project' })
+  const home = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' })
+  for (const [url, heading] of [['/#/app/design-system/principles', 'Design System'], ['/#/app/components', 'Components'], ['/#/app/import', 'Import documentation'], ['/#/app/components/button/preview', 'Button']] as const) {
+    await page.goto(url)
+    await expect(page.getByRole('heading', { name: heading, level: 1 }).first()).toBeVisible()
+    await sw.selectOption(await sw.inputValue() === 'default' ? 'elsewhere' : 'default')
+    await expect(page).toHaveURL(/#\/app$/)
+    await expect(home).toHaveAttribute('aria-current', 'page')
+  }
 })

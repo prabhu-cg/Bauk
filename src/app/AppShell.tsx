@@ -3,12 +3,16 @@ import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-do
 import { Icon, Logo } from '@/components/ui/icons'
 import { useLibrary } from './store'
 
-const NAV = [
+/** Belong to the active project. */
+const PROJECT_NAV: Array<{ to: string; label: string; icon: string; end?: boolean }> = [
   { to: '/app', label: 'Home', icon: 'home', end: true },
   { to: '/app/design-system', label: 'Design System', icon: 'system' },
   { to: '/app/components', label: 'Components', icon: 'grid' },
   { to: '/app/create', label: 'Create component', icon: 'plus' },
   { to: '/app/import', label: 'Import', icon: 'upload' },
+]
+/** The same whichever project is active. */
+const SHARED_NAV: Array<{ to: string; label: string; icon: string; end?: boolean }> = [
   { to: '/app/samples', label: 'Sample project', icon: 'file' },
   { to: '/app/templates', label: 'Templates', icon: 'layers' },
   { to: '/app/settings', label: 'Settings', icon: 'settings' },
@@ -48,10 +52,9 @@ export function AppShell() {
               if (v === '__new') nav('/app/projects?new=1')
               else if (v === '__manage') nav('/app/projects')
               else {
+                // Switching projects always starts at Home, so it is clear which project you are about to work in.
                 switchProject(v)
-                // A component page belongs to the old project, so go to the list; from Projects, show Home.
-                if (loc.pathname.startsWith('/app/projects')) nav('/app')
-                else if (/^\/app\/components\/[^/]+/.test(loc.pathname)) nav('/app/components')
+                nav('/app')
               }
             }}>
             {projects.filter((p) => !p.archived).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -62,7 +65,21 @@ export function AppShell() {
         </div>
         <nav aria-label="Main">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
-            {NAV.map((n) => (
+            {PROJECT_NAV.map((n) => (
+              <li key={n.to}>
+                <NavLink to={n.to} end={n.end} className="nav-link">
+                  <Icon name={n.icon} /> {n.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="mx-3 mt-5 mb-2 border-t hair pt-4">
+          <p className="t-label m-0 text-muted" id="shared-nav-label">Shared by all projects</p>
+        </div>
+        <nav aria-labelledby="shared-nav-label">
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            {SHARED_NAV.map((n) => (
               <li key={n.to}>
                 <NavLink to={n.to} end={n.end} className="nav-link">
                   <Icon name={n.icon} /> {n.label}

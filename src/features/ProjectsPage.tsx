@@ -31,7 +31,7 @@ export function ProjectsPage() {
         actions={<button type="button" className="btn btn-primary" onClick={() => setMode({ kind: 'create' })}><Icon name="plus" size={16} />New project</button>} />
 
       <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-3" aria-label="Projects">
-        {live.map((p) => <ProjectCard key={p.id} p={p} active={p.id === active.id} count={counts[p.id]} onOpen={() => { switchProject(p.id); nav('/app/design-system/overview') }}
+        {live.map((p) => <ProjectCard key={p.id} p={p} active={p.id === active.id} count={counts[p.id]} onOpen={() => { switchProject(p.id); nav('/app') }}
           onSwitch={() => { switchProject(p.id); nav('/app'); toast(`Switched to “${p.name}”.`) }} onRename={() => setMode({ kind: 'rename', project: p })}
           onDuplicate={() => guard(async () => { const c = await duplicateProject(p.id); switchProject(c.id); nav('/app') }, 'Project duplicated.')}
           onArchive={() => guard(() => archiveProject(p.id, true), `Archived “${p.name}”.`)} onDelete={() => setDel(p)} />)}
@@ -54,7 +54,7 @@ export function ProjectsPage() {
 
       <ProjectDrawer mode={mode} onClose={() => setMode(null)}
         onSubmit={async (v) => {
-          if (mode?.kind === 'create') { const p = await createProject({ name: v.name, description: v.description, status: v.status }); switchProject(p.id); toast(`Created “${p.name}”.`); nav('/app/design-system/overview') }
+          if (mode?.kind === 'create') { const p = await createProject({ name: v.name, description: v.description, status: v.status }); switchProject(p.id); toast(`Created “${p.name}”.`); nav('/app') }
           else if (mode?.kind === 'rename') { await updateProjectById(mode.project.id, (p) => { p.name = v.name; p.description = v.description; p.status = v.status }); toast('Project updated.') }
           setMode(null)
         }} />
