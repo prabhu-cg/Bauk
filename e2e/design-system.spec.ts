@@ -314,3 +314,30 @@ test('backup and restore keep every project', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Tabs' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Button' })).toHaveCount(0)
 })
+
+test('the project dropdown can create and manage projects', async ({ page }) => {
+  await page.goto('/#/app')
+  const sw = page.getByRole('combobox', { name: 'Project' })
+  await sw.selectOption('__new')
+  await expect(page.getByRole('dialog', { name: 'New project' })).toBeVisible()
+  await page.getByLabel('Project name').fill('From dropdown')
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await expect(sw).toHaveValue('from-dropdown')
+  await sw.selectOption('__manage')
+  await expect(page.getByRole('heading', { name: 'Manage projects', level: 1 })).toBeVisible()
+  await expect(sw).toHaveValue('__manage') // the dropdown reads “Manage projects…” while you are there, not a project
+  await expect(page.getByText('Active')).toHaveCount(1) // the active project is marked by a badge only
+
+  // choosing a project from the dropdown on this page opens Home, highlighted in the navigation
+  await sw.selectOption('default')
+  await expect(page).toHaveURL(/#\/app$/)
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+  // and so does the button on a project card
+  await page.goto('/#/app/projects')
+  await sw.selectOption('from-dropdown')
+  await page.goto('/#/app/projects')
+  await page.getByRole('button', { name: 'Switch to this project' }).click()
+  await expect(sw).toHaveValue('default')
+  await expect(page).toHaveURL(/#\/app$/)
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+})

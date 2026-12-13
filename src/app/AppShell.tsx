@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, Link } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import { Icon, Logo } from '@/components/ui/icons'
 import { useLibrary } from './store'
 
@@ -17,6 +17,7 @@ const NAV = [
 export function AppShell() {
   const [navOpen, setNavOpen] = useState(false)
   const loc = useLocation()
+  const nav = useNavigate()
   const { prefs, setPrefs, storageError, projects, project, switchProject } = useLibrary()
   useEffect(() => setNavOpen(false), [loc.pathname])
   useEffect(() => {
@@ -41,10 +42,23 @@ export function AppShell() {
         </Link>
         <div className="mb-5 px-3">
           <label htmlFor="project-switch" className="t-label mb-1 block text-muted">Project</label>
-          <select id="project-switch" className="field" value={project.id} onChange={(e) => switchProject(e.target.value)}>
+          <select id="project-switch" className="field" value={loc.pathname.startsWith('/app/projects') ? '__manage' : project.id}
+            onChange={(e) => {
+              const v = e.target.value
+              if (v === '__new') nav('/app/projects?new=1')
+              else if (v === '__manage') nav('/app/projects')
+              else {
+                switchProject(v)
+                // A component page belongs to the old project, so go to the list; from Projects, show Home.
+                if (loc.pathname.startsWith('/app/projects')) nav('/app')
+                else if (/^\/app\/components\/[^/]+/.test(loc.pathname)) nav('/app/components')
+              }
+            }}>
             {projects.filter((p) => !p.archived).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            <option disabled>──────────</option>
+            <option value="__new">+ New project…</option>
+            <option value="__manage">Manage projects…</option>
           </select>
-          <Link to="/app/projects" className="t-caption mt-1.5 inline-block text-muted no-underline hover:text-foreground">Manage projects</Link>
         </div>
         <nav aria-label="Main">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">

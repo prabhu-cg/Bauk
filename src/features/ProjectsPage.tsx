@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useLibrary } from '@/app/store'
 import { PageHeader } from '@/components/PageHeader'
 import { Icon } from '@/components/ui/icons'
@@ -13,7 +13,10 @@ type Mode = { kind: 'create' } | { kind: 'rename'; project: Project } | null
 export function ProjectsPage() {
   const { projects, project: active, switchProject, createProject, updateProjectById, duplicateProject, archiveProject, deleteProject, toast } = useLibrary()
   const nav = useNavigate()
+  const [params, setParams] = useSearchParams()
   const [mode, setMode] = useState<Mode>(null)
+  // “New project…” in the sidebar switcher arrives here with ?new=1
+  useEffect(() => { if (params.get('new')) { setMode({ kind: 'create' }); setParams({}, { replace: true }) } }, [params, setParams])
   const [del, setDel] = useState<Project | null>(null)
   const [counts, setCounts] = useState<Record<string, number>>({})
   const [showArchived, setShowArchived] = useState(false)
@@ -24,13 +27,13 @@ export function ProjectsPage() {
 
   return (
     <>
-      <PageHeader title="Projects" lead="Each project is a separate design system with its own components, principles and instructions. All of them stay in this browser."
+      <PageHeader title="Manage projects" lead="Each project is a separate design system with its own components, principles and instructions. All of them stay in this browser."
         actions={<button type="button" className="btn btn-primary" onClick={() => setMode({ kind: 'create' })}><Icon name="plus" size={16} />New project</button>} />
 
       <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-3" aria-label="Projects">
         {live.map((p) => <ProjectCard key={p.id} p={p} active={p.id === active.id} count={counts[p.id]} onOpen={() => { switchProject(p.id); nav('/app/design-system/overview') }}
-          onSwitch={() => { switchProject(p.id); toast(`Switched to “${p.name}”.`) }} onRename={() => setMode({ kind: 'rename', project: p })}
-          onDuplicate={() => guard(async () => { const c = await duplicateProject(p.id); switchProject(c.id) }, 'Project duplicated.')}
+          onSwitch={() => { switchProject(p.id); nav('/app'); toast(`Switched to “${p.name}”.`) }} onRename={() => setMode({ kind: 'rename', project: p })}
+          onDuplicate={() => guard(async () => { const c = await duplicateProject(p.id); switchProject(c.id); nav('/app') }, 'Project duplicated.')}
           onArchive={() => guard(() => archiveProject(p.id, true), `Archived “${p.name}”.`)} onDelete={() => setDel(p)} />)}
       </ul>
 
@@ -67,7 +70,7 @@ function ProjectCard({ p, active, count, onOpen, onSwitch, onRename, onDuplicate
   p: Project; active: boolean; count?: number; onOpen?: () => void; onSwitch?: () => void; onRename: () => void; onDuplicate: () => void; onArchive: () => void; onDelete: () => void
 }) {
   return (
-    <li className={`card flex flex-col gap-3 ${active ? '!border-[var(--ring)]' : ''}`}>
+    <li className="card flex flex-col gap-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="truncate !text-[20px]">{p.name}</h2>
