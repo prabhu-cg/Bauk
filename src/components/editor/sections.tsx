@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { LinesField, SelectField, TextArea, TextField } from '@/components/ui/fields'
+import { CheckField, LinesField, SelectField, TextArea, TextField } from '@/components/ui/fields'
+import { useLibrary } from '@/app/store'
+import { categoriesOf } from '@/schema/relations'
 import {
-  DOC_STATUSES, FRAMEWORKS, PROPERTY_TYPES, slugify, TOKEN_GROUPS, uid,
+  DOC_STATUSES, FRAMEWORKS, PROPERTY_TYPES, RELATIONSHIP_TYPES, slugify, TOKEN_GROUPS, uid,
   type Component,
 } from '@/schema/component'
 import { ItemList, KeyValueEditor, move, SectionIssues, SectionShell, StatusControl } from './blocks'
@@ -21,8 +23,28 @@ const ph = {
   title: 'Identity',
 }
 
+/** Choose which of the project's shared principles this component follows. */
+function PrinciplesPicker({ c, update }: { c: Component; update: SectionProps['update'] }) {
+  const { project } = useLibrary()
+  const known = new Set(project.principles.map((p) => p.id))
+  const stale = c.principleIds.filter((id) => !known.has(id))
+  const toggle = (id: string, on: boolean) => update((d) => { d.principleIds = on ? [...new Set([...d.principleIds, id])] : d.principleIds.filter((x) => x !== id) })
+  return (
+    <fieldset className="m-0 border-0 p-0">
+      <legend className="label">Design principles this component follows</legend>
+      {project.principles.filter((p) => p.title.trim() || p.statement.trim()).length === 0
+        ? <p className="hint !mt-0">No shared principles yet. Add them in Design System › Principles, then choose the ones that apply here.</p>
+        : <div className="flex flex-col gap-2.5">{project.principles.filter((p) => p.title.trim() || p.statement.trim()).map((p) => (
+            <CheckField key={p.id} label={p.title || p.statement.slice(0, 60)} hint={p.title ? p.statement : undefined} checked={c.principleIds.includes(p.id)} onChange={(e) => toggle(p.id, e.target.checked)} />
+          ))}</div>}
+      {stale.length > 0 && <p className="err">{stale.length} linked principle{stale.length === 1 ? ' no longer exists' : 's no longer exist'}. <button type="button" className="btn btn-ghost btn-xs" onClick={() => update((d) => { d.principleIds = d.principleIds.filter((id) => known.has(id)) })}>Unlink</button></p>}
+    </fieldset>
+  )
+}
+
 // ───────────────────────────── A. Identity ─────────────────────────────
 export function IdentitySection({ c, update, issues, knownIds, onIdCommit, idError }: SectionProps & { onIdCommit: (id: string) => void; idError?: string }) {
+  const { components } = useLibrary()
   const [idText, setIdText] = useState(c.id)
   useEffect(() => setIdText(c.id), [c.id])
   const clash = idText !== c.id && knownIds.includes(idText)
@@ -35,7 +57,8 @@ export function IdentitySection({ c, update, issues, knownIds, onIdCommit, idErr
           <TextField label="Component ID" value={idText} onChange={(e) => setIdText(slugify(e.target.value))}
             onBlur={() => { if (idText && idText !== c.id && !clash) onIdCommit(idText); else setIdText(c.id) }}
             hint="Stable, lowercase. Saved when you leave the field." error={clash ? `ID “${idText}” is already used.` : idError} />
-          <TextField label="Category" value={c.category} onChange={(e) => update((d) => { d.category = e.target.value })} hint="For example Forms, Navigation, Feedback." />
+          <TextField label="Category" list="category-options" value={c.category} onChange={(e) => update((d) => { d.category = e.target.value })} hint="Pick an existing category or type a new one, e.g. Forms, Navigation, Feedback." />
+          <datalist id="category-options">{categoriesOf(components).map((cat) => <option key={cat} value={cat} />)}</datalist>
           <SelectField label="Documentation status" value={c.docStatus} onChange={(e) => update((d) => { d.docStatus = e.target.value as Component['docStatus'] })}
             hint="Describes this documentation, not the component's code.">
             {DOC_STATUSES.map((s) => <option key={s} value={s}>{s.replace('-', ' ')}</option>)}
@@ -44,6 +67,7 @@ export function IdentitySection({ c, update, issues, knownIds, onIdCommit, idErr
           <TextField label="Tags" value={c.tags.join(', ')} onChange={(e) => update((d) => { d.tags = e.target.value.split(',').map((s) => s.trimStart()) })}
             onBlur={() => update((d) => { d.tags = d.tags.map((s) => s.trim()).filter(Boolean) })} hint="Comma-separated." />
         </Grid>
+        <PrinciplesPicker c={c} update={update} />
         <TextArea label="Short description" value={c.description} onChange={(e) => update((d) => { d.description = e.target.value })} rows={2} hint="One or two sentences. Written by you; Bauk does not summarise." />
         <KeyValueEditor label="Custom properties" noun="property" items={c.custom} onChange={(fn) => update((d) => fn(d.custom))} />
         <p className="hint !mt-0">Custom properties are kept as-is in every export. Use them for fields your team tracks that Bauk does not model.</p>
@@ -296,7 +320,6 @@ export function TokensSection({ c, update, issues }: SectionProps) {
 // ───────────────────────────── L. Implementation ─────────────────────────────
 export function ImplementationSection({ c, update, issues, knownIds }: SectionProps) {
   const im = c.implementation
-  const listId = 'known-components'
   return (
     <SectionShell title="Implementation notes" description="What developers need to know. Bauk does not generate framework code.">
       <StatusControl c={c} section="implementation" update={update} />
@@ -323,15 +346,23 @@ export function ImplementationSection({ c, update, issues, knownIds }: SectionPr
               <TextArea label="Code" value={e.code} rows={8} spellCheck={false} className="field font-mono !text-[12.5px]" onChange={(ev) => update((d) => { d.codeExamples[i].code = ev.target.value })} />
             </>
           )} />
-        <datalist id={listId}>{knownIds.filter((id) => id !== c.id).map((id) => <option key={id} value={id} />)}</datalist>
         <ItemList items={c.relationships} label="Related components" noun="relationship" title={(r) => r.target}
           onAdd={() => { const n = { id: uid('re'), type: '', target: '', note: '' }; update((d) => { d.relationships.push(n) }); return n }}
           onRemove={(i) => update((d) => { d.relationships.splice(i, 1) })} onMove={(a, b) => update((d) => move(d.relationships, a, b))}
           render={(r, i) => (
             <>
               <Grid>
-                <TextField label="Related component ID" list={listId} value={r.target} onChange={(e) => update((d) => { d.relationships[i].target = e.target.value })} hint="Pick from your library or type an ID." />
-                <TextField label="Relationship" value={r.type} placeholder="e.g. contains, extends, used with" onChange={(e) => update((d) => { d.relationships[i].type = e.target.value })} />
+                <SelectField label="Related component" value={r.target} onChange={(e) => update((d) => { d.relationships[i].target = e.target.value })}
+                  error={r.target && !knownIds.includes(r.target) ? `“${r.target}” is not a component in this project.` : undefined} hint="Only components in this project can be linked.">
+                  <option value="">Choose…</option>
+                  {r.target && !knownIds.includes(r.target) && <option value={r.target}>{r.target} (missing)</option>}
+                  {knownIds.filter((id) => id !== c.id).map((id) => <option key={id} value={id}>{id}</option>)}
+                </SelectField>
+                <SelectField label="Relationship" value={r.type} onChange={(e) => update((d) => { d.relationships[i].type = e.target.value })}>
+                  <option value="">Related (unspecified)</option>
+                  {r.type && !RELATIONSHIP_TYPES.some((t) => t.id === r.type) && <option value={r.type}>{r.type}</option>}
+                  {RELATIONSHIP_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+                </SelectField>
               </Grid>
               <TextArea label="Note" value={r.note} rows={2} onChange={(e) => update((d) => { d.relationships[i].note = e.target.value })} />
             </>

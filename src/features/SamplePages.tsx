@@ -44,7 +44,7 @@ export function SamplesPage() {
 export function SampleWorkspace() {
   const { id = '', '*': rest = '' } = useParams()
   const nav = useNavigate()
-  const { components, refresh, toast } = useLibrary()
+  const { components, refresh, toast, project } = useLibrary()
   const c = getSample(id)
   const issues = useMemo(() => (c ? validate(c, { knownIds: SAMPLE_COMPONENTS.map((x) => x.id) }) : []), [c])
   if (!c) return <NotFound />
@@ -58,8 +58,9 @@ export function SampleWorkspace() {
     try {
       const { copy: dup } = db.duplicateOf(c!, components.map((x) => x.id))
       dup.name = c!.name
+      if (!components.some((x) => x.id === c!.id)) dup.id = c!.id // keep the sample's own ID when it is free
       dup.source = { ...dup.source, kind: 'template', template: `sample:${c!.id}` }
-      await db.putComponent(dup)
+      await db.putComponent(dup, project.id)
       await refresh()
       toast(`Copied “${c!.name}” to your components.`)
       nav(`/app/components/${dup.id}/preview`)

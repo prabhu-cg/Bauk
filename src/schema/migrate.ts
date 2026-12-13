@@ -13,8 +13,8 @@ interface Migration {
 }
 
 export const migrations: Migration[] = [
-  // Example for the future:
-  // { from: '1.0.0', to: '1.1.0', up: (raw) => ({ ...raw, newField: '' }) },
+  // v1.1 adds `principleIds` (links to project-level design principles). Lossless: nothing is removed.
+  { from: '1.0.0', to: '1.1.0', up: (raw) => ({ ...raw, principleIds: Array.isArray(raw.principleIds) ? raw.principleIds : [] }) },
 ]
 
 function cmp(a: string, b: string): number {

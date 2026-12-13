@@ -9,7 +9,7 @@ import { z } from 'zod'
  * as "unknown" or "not-applicable" via `sectionStatus`. Nothing is ever filled
  * with an assumed default.
  */
-export const SCHEMA_VERSION = '1.0.0'
+export const SCHEMA_VERSION = '1.1.0'
 
 export const SECTION_KEYS = [
   'purpose',
@@ -50,6 +50,15 @@ export const DOC_STATUSES = ['draft', 'in-review', 'stable', 'deprecated'] as co
 export const PROPERTY_TYPES = ['string', 'number', 'boolean', 'enum', 'object', 'array', 'custom'] as const
 export const REQUIRED_VALUES = ['unknown', 'required', 'optional'] as const
 export const FRAMEWORKS = ['unspecified', 'react', 'vue', 'angular', 'web-components', 'framework-agnostic'] as const
+/** Suggested relationship vocabulary. `type` stays free text so v1.0 records keep their wording. */
+export const RELATIONSHIP_TYPES = [
+  { id: 'belongs-to', label: 'Belongs to', hint: 'Part of a group, e.g. Text Input belongs to Form Controls.' },
+  { id: 'related-to', label: 'Related to', hint: 'Often considered together, e.g. Select and Text Input.' },
+  { id: 'uses', label: 'Uses', hint: 'Depends on the other component to work.' },
+  { id: 'used-within', label: 'Used within', hint: 'Appears inside the other component, e.g. Button within Dialog.' },
+  { id: 'pairs-with', label: 'Pairs with', hint: 'Can be associated with it, e.g. Tooltip with Icon Button.' },
+] as const
+
 export const SECTION_STATUS_OVERRIDES = ['unknown', 'not-applicable'] as const
 export const TOKEN_GROUPS = ['color', 'typography', 'spacing', 'radius', 'border', 'shadow', 'elevation', 'motion'] as const
 export type TokenGroup = (typeof TOKEN_GROUPS)[number]
@@ -236,6 +245,8 @@ export const componentSchema = z
     docStatus: z.enum(DOC_STATUSES).default('draft'),
     version: str,
     tags: strList,
+    /** IDs of project-level design principles this component follows (v1.1). */
+    principleIds: strList,
     purpose: purposeSchema.default(() => purposeSchema.parse({})),
     anatomy: z.array(anatomyPartSchema).default([]),
     variants: z.array(variantSchema).default([]),

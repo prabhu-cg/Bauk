@@ -7,13 +7,15 @@ import { createBackup, createPackage, restoreBackup } from '@/io/backup'
 import { download } from '@/io/export'
 import * as db from '@/storage/db'
 import type { ExportFormat } from '@/io/export'
+import { BAUK_VERSION } from '@/lib/version'
+import { SCHEMA_VERSION } from '@/schema/component'
 
 const Block = ({ id, title, children }: { id: string; title: string; children: React.ReactNode }) => (
   <section aria-labelledby={id} className="card"><h2 id={id} className="mb-4 !text-[20px]">{title}</h2>{children}</section>
 )
 
 export function SettingsPage() {
-  const { prefs, setPrefs, components, refresh, toast } = useLibrary()
+  const { prefs, setPrefs, components, project, refresh, toast } = useLibrary()
   const [clear, setClear] = useState(false)
   const [restoreFile, setRestoreFile] = useState<File | null>(null)
   const [mode, setMode] = useState<'merge' | 'replace'>('merge')
@@ -68,11 +70,11 @@ export function SettingsPage() {
         </Block>
 
         <Block id="backup" title="Backup and restore">
-          <p className="mt-0 text-muted">A backup is a plain ZIP containing every component as JSON and your original screenshots. No account needed, no proprietary format.</p>
+          <p className="mt-0 text-muted">A backup is a plain ZIP containing every project, every component as JSON and your original screenshots. No account needed, no proprietary format.</p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary" onClick={doBackup} disabled={components.length === 0}>Export backup</button>
             <button type="button" className="btn btn-outline" disabled={components.length === 0}
-              onClick={async () => { download(`bauk-docs-${stamp}.zip`, await createPackage(components, ['markdown', 'json', 'yaml'], prefs.export), 'application/zip') }}>Export all documentation</button>
+              onClick={async () => { download(`bauk-docs-${stamp}.zip`, await createPackage(components, ['markdown', 'json', 'yaml'], prefs.export, project.id), 'application/zip') }}>Export all documentation</button>
             <button type="button" className="btn btn-outline" onClick={() => fileRef.current?.click()}>Restore from backup…</button>
             <input ref={fileRef} type="file" accept=".zip,application/zip" className="sr-only" tabIndex={-1} aria-label="Choose Bauk backup file"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) setRestoreFile(f); e.target.value = '' }} />
@@ -101,7 +103,7 @@ export function SettingsPage() {
         <Block id="about" title="About Bauk">
           <p className="mt-0">Bauk is a deterministic design-system documentation tool. It turns what you write into structured Markdown, JSON and YAML that developers and AI coding agents can rely on.</p>
           <ul className="m-0 pl-5 text-muted">
-            <li>Version 1.0.0 · schema {components[0]?.schemaVersion ?? '1.0.0'}</li>
+            <li>Version {BAUK_VERSION} · schema {SCHEMA_VERSION}</li>
             <li>No account, no backend, no analytics. Everything runs and is stored in this browser.</li>
             <li>No AI or LLM is used, and screenshots are never analysed.</li>
             <li>Fonts: Newsreader and DM Sans, bundled locally.</li>

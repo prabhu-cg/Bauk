@@ -1,12 +1,18 @@
 import { migrateComponent } from '@/schema/migrate'
 import { newComponent, uid, type Component } from '@/schema/component'
+import { migrateProject, newProject, type Project } from '@/schema/project'
 
 /**
  * IndexedDB persistence. All data stays in the browser.
  * Stores:  projects · components · attachments (image blobs, never in localStorage)
+ *
+ * v2 (Bauk 1.1): components are keyed by `${projectId}::${id}` so two projects can each own a
+ * `button`. v1 databases are upgraded in place, inside the upgrade transaction, without data loss:
+ * every existing component moves into its recorded project (the default one), and screenshots
+ * gain a `projectId`.
  */
 const DB_NAME = 'bauk'
-const DB_VERSION = 1
+const DB_VERSION = 2
 export const DEFAULT_PROJECT_ID = 'default'
 
 export class StorageError extends Error {
@@ -15,8 +21,9 @@ export class StorageError extends Error {
   }
 }
 
-export interface Project { id: string; name: string; createdAt: string; updatedAt: string }
-export interface AttachmentRecord { id: string; componentId: string; blob: Blob; mimeType: string }
+export type { Project }
+export interface AttachmentRecord { id: string; componentId: string; blob: Blob; mimeType: string; projectId?: string }
+const keyOf = (projectId: string, id: string) => `${projectId}::${id}`
 
 let dbPromise: Promise<IDBDatabase> | null = null
 
@@ -25,16 +32,43 @@ function open(): Promise<IDBDatabase> {
   dbPromise = new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') return reject(new StorageError('unavailable', 'IndexedDB is not available in this browser.'))
     const req = indexedDB.open(DB_NAME, DB_VERSION)
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = (ev) => {
       const db = req.result
+      const t = req.transaction!
+      const from = ev.oldVersion
       if (!db.objectStoreNames.contains('projects')) db.createObjectStore('projects', { keyPath: 'id' })
-      if (!db.objectStoreNames.contains('components')) {
-        const s = db.createObjectStore('components', { keyPath: 'id' })
-        s.createIndex('projectId', 'projectId')
-      }
       if (!db.objectStoreNames.contains('attachments')) {
         const s = db.createObjectStore('attachments', { keyPath: 'id' })
         s.createIndex('componentId', 'componentId')
+      }
+      if (from === 0) {
+        const s = db.createObjectStore('components', { keyPath: 'key' })
+        s.createIndex('projectId', 'projectId')
+      } else if (from < 2) {
+        // v1 -> v2: re-key components by project, tag screenshots with their project.
+        const old = t.objectStore('components')
+        const rows = old.getAll()
+        rows.onsuccess = () => {
+          const existing = rows.result as Array<{ id: string; projectId?: string; data: unknown }>
+          db.deleteObjectStore('components')
+          const next = db.createObjectStore('components', { keyPath: 'key' })
+          next.createIndex('projectId', 'projectId')
+          const owner = new Map<string, string>()
+          for (const r of existing) {
+            const pid = r.projectId ?? DEFAULT_PROJECT_ID
+            owner.set(r.id, pid)
+            next.put({ key: keyOf(pid, r.id), id: r.id, projectId: pid, data: r.data })
+          }
+          const atts = t.objectStore('attachments')
+          const cur = atts.openCursor()
+          cur.onsuccess = () => {
+            const c = cur.result
+            if (!c) return
+            const rec = c.value as AttachmentRecord
+            if (!rec.projectId) c.update({ ...rec, projectId: owner.get(rec.componentId) ?? DEFAULT_PROJECT_ID })
+            c.continue()
+          }
+        }
       }
     }
     req.onsuccess = () => {
@@ -75,17 +109,65 @@ async function tx<T>(stores: string | string[], mode: IDBTransactionMode, run: (
 
 // ── Projects ───────────────────────────────────────────────
 export async function ensureDefaultProject(): Promise<Project> {
-  const existing = await tx<Project | undefined>('projects', 'readonly', (t) => t.objectStore('projects').get(DEFAULT_PROJECT_ID))
+  const existing = await getProject(DEFAULT_PROJECT_ID)
   if (existing) return existing
-  const now = new Date().toISOString()
-  const p: Project = { id: DEFAULT_PROJECT_ID, name: 'My components', createdAt: now, updatedAt: now }
-  await tx('projects', 'readwrite', (t) => t.objectStore('projects').put(p))
+  const all = await listProjects(true)
+  if (all.length) return all[0]
+  const p = newProject({ id: DEFAULT_PROJECT_ID, name: 'My components' })
+  await putProject(p)
   return p
 }
 
+export async function listProjects(includeArchived = true): Promise<Project[]> {
+  const rows = await tx<unknown[]>('projects', 'readonly', (t) => t.objectStore('projects').getAll())
+  const out: Project[] = []
+  for (const r of rows) { try { out.push(migrateProject(r)) } catch (e) { console.warn('Skipping unreadable project record', e) } }
+  return out.filter((p) => includeArchived || !p.archived).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+}
+
+export async function getProject(id: string): Promise<Project | undefined> {
+  const row = await tx<unknown | undefined>('projects', 'readonly', (t) => t.objectStore('projects').get(id))
+  return row ? migrateProject(row) : undefined
+}
+
+export async function putProject(p: Project): Promise<void> {
+  await tx('projects', 'readwrite', (t) => t.objectStore('projects').put(p))
+}
+
+/** Deletes the project, all of its components and their screenshots. */
+export async function deleteProject(id: string): Promise<void> {
+  await tx(['projects', 'components', 'attachments'], 'readwrite', (t) => {
+    t.objectStore('projects').delete(id)
+    const comps = t.objectStore('components').index('projectId').openKeyCursor(IDBKeyRange.only(id))
+    comps.onsuccess = () => { const c = comps.result; if (c) { t.objectStore('components').delete(c.primaryKey); c.continue() } }
+    const atts = t.objectStore('attachments').openCursor()
+    atts.onsuccess = () => { const c = atts.result; if (c) { if ((c.value as AttachmentRecord).projectId === id) c.delete(); c.continue() } }
+  })
+}
+
+/** Copy a project with all components and screenshots. Screenshot ids are re-issued and in-text references remapped. */
+export async function duplicateProject(id: string, name?: string): Promise<Project> {
+  const src = await getProject(id)
+  if (!src) throw new StorageError('other', 'That project no longer exists.')
+  const taken = new Set((await listProjects(true)).map((p) => p.id))
+  const base = `${src.id}-copy`
+  let nid = base
+  for (let n = 2; taken.has(nid); n++) nid = `${base}-${n}`
+  const now = new Date().toISOString()
+  const copy = newProject({ ...structuredClone(src), id: nid, name: name ?? `${src.name} (copy)`, archived: false, createdAt: now, updatedAt: now })
+  await putProject(copy)
+  for (const c of await listComponents(id)) {
+    const { copy: cc, idMap } = duplicateOf(c, [])
+    const keep = { ...cc, id: c.id, name: c.name }
+    for (const a of await listAttachments(c.id, id)) { const na = idMap.get(a.id); if (na) await putAttachment({ ...a, id: na, projectId: nid }) }
+    await putComponent(keep, nid)
+  }
+  return copy
+}
+
 // ── Components ─────────────────────────────────────────────
-export async function listComponents(): Promise<Component[]> {
-  const rows = await tx<unknown[]>('components', 'readonly', (t) => t.objectStore('components').getAll())
+export async function listComponents(projectId = DEFAULT_PROJECT_ID): Promise<Component[]> {
+  const rows = await tx<unknown[]>('components', 'readonly', (t) => t.objectStore('components').index('projectId').getAll(IDBKeyRange.only(projectId)))
   const out: Component[] = []
   for (const r of rows) {
     try { out.push(migrateComponent((r as { data?: unknown }).data ?? r)) } catch (e) { console.warn('Skipping unreadable component record', e) }
@@ -93,37 +175,43 @@ export async function listComponents(): Promise<Component[]> {
   return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
-export async function getComponent(id: string): Promise<Component | undefined> {
-  const row = await tx<{ data: unknown } | undefined>('components', 'readonly', (t) => t.objectStore('components').get(id))
+export async function listAllComponents(): Promise<Array<{ projectId: string; component: Component }>> {
+  const rows = await tx<Array<{ projectId: string; data: unknown }>>('components', 'readonly', (t) => t.objectStore('components').getAll())
+  const out: Array<{ projectId: string; component: Component }> = []
+  for (const r of rows) { try { out.push({ projectId: r.projectId, component: migrateComponent(r.data) }) } catch { /* skipped, as in listComponents */ } }
+  return out
+}
+
+export async function getComponent(id: string, projectId = DEFAULT_PROJECT_ID): Promise<Component | undefined> {
+  const row = await tx<{ data: unknown } | undefined>('components', 'readonly', (t) => t.objectStore('components').get(keyOf(projectId, id)))
   return row ? migrateComponent(row.data) : undefined
 }
 
-/** Stored as { id, projectId, data } so the index key stays outside the canonical schema. */
+/** Stored as { key, id, projectId, data } so the keys stay outside the canonical schema. */
 export async function putComponent(c: Component, projectId = DEFAULT_PROJECT_ID): Promise<void> {
-  await tx('components', 'readwrite', (t) => t.objectStore('components').put({ id: c.id, projectId, data: c }))
+  await tx('components', 'readwrite', (t) => t.objectStore('components').put({ key: keyOf(projectId, c.id), id: c.id, projectId, data: c }))
 }
 
-export async function deleteComponent(id: string): Promise<void> {
+export async function deleteComponent(id: string, projectId = DEFAULT_PROJECT_ID): Promise<void> {
   await tx(['components', 'attachments'], 'readwrite', (t) => {
-    t.objectStore('components').delete(id)
-    const idx = t.objectStore('attachments').index('componentId')
-    const req = idx.openCursor(IDBKeyRange.only(id))
+    t.objectStore('components').delete(keyOf(projectId, id))
+    const req = t.objectStore('attachments').index('componentId').openCursor(IDBKeyRange.only(id))
     req.onsuccess = () => {
       const cur = req.result
-      if (cur) { cur.delete(); cur.continue() }
+      if (cur) { if (((cur.value as AttachmentRecord).projectId ?? DEFAULT_PROJECT_ID) === projectId) cur.delete(); cur.continue() }
     }
   })
 }
 
 /** Rename = change display name and/or ID; moves screenshot records with it. */
-export async function renameComponent(oldId: string, next: Component): Promise<void> {
-  if (oldId === next.id) return putComponent(next)
-  const exists = await getComponent(next.id)
+export async function renameComponent(oldId: string, next: Component, projectId = DEFAULT_PROJECT_ID): Promise<void> {
+  if (oldId === next.id) return putComponent(next, projectId)
+  const exists = await getComponent(next.id, projectId)
   if (exists) throw new StorageError('other', `A component with ID “${next.id}” already exists.`)
-  const atts = await listAttachments(oldId)
+  const atts = await listAttachments(oldId, projectId)
   await tx(['components', 'attachments'], 'readwrite', (t) => {
-    t.objectStore('components').delete(oldId)
-    t.objectStore('components').put({ id: next.id, projectId: DEFAULT_PROJECT_ID, data: next })
+    t.objectStore('components').delete(keyOf(projectId, oldId))
+    t.objectStore('components').put({ key: keyOf(projectId, next.id), id: next.id, projectId, data: next })
     for (const a of atts) t.objectStore('attachments').put({ ...a, componentId: next.id })
   })
 }
@@ -138,11 +226,13 @@ export async function getAttachment(id: string): Promise<AttachmentRecord | unde
 export async function deleteAttachment(id: string): Promise<void> {
   await tx('attachments', 'readwrite', (t) => t.objectStore('attachments').delete(id))
 }
-export async function listAttachments(componentId: string): Promise<AttachmentRecord[]> {
-  return tx('attachments', 'readonly', (t) => t.objectStore('attachments').index('componentId').getAll(IDBKeyRange.only(componentId)))
+export async function listAttachments(componentId: string, projectId = DEFAULT_PROJECT_ID): Promise<AttachmentRecord[]> {
+  const rows = await tx<AttachmentRecord[]>('attachments', 'readonly', (t) => t.objectStore('attachments').index('componentId').getAll(IDBKeyRange.only(componentId)))
+  return rows.filter((a) => (a.projectId ?? DEFAULT_PROJECT_ID) === projectId)
 }
-export async function listAllAttachments(): Promise<AttachmentRecord[]> {
-  return tx('attachments', 'readonly', (t) => t.objectStore('attachments').getAll())
+export async function listAllAttachments(projectId?: string): Promise<AttachmentRecord[]> {
+  const rows = await tx<AttachmentRecord[]>('attachments', 'readonly', (t) => t.objectStore('attachments').getAll())
+  return projectId ? rows.filter((a) => (a.projectId ?? DEFAULT_PROJECT_ID) === projectId) : rows
 }
 
 // ── Whole-database ops ─────────────────────────────────────

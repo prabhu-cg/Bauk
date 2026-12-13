@@ -9,6 +9,8 @@ import { ImportPage } from '@/features/ImportPage'
 import { SettingsPage } from '@/features/SettingsPage'
 import { SamplesPage, SampleWorkspace } from '@/features/SamplePages'
 import { AboutPage, PrivacyPage, TermsPage } from '@/landing/InfoPages'
+import { ProjectsPage } from '@/features/ProjectsPage'
+import { StudioPage } from '@/features/studio/StudioPage'
 import { NotFound } from '@/features/NotFound'
 
 export function App() {
@@ -20,6 +22,9 @@ export function App() {
       <Route path="terms" element={<TermsPage />} />
       <Route path="app" element={<AppShell />}>
         <Route index element={<HomePage />} />
+        <Route path="projects" element={<ProjectsPage />} />
+        <Route path="design-system" element={<StudioPage />} />
+        <Route path="design-system/:section" element={<StudioPage />} />
         <Route path="components" element={<ComponentsPage />} />
         <Route path="components/:id/*" element={<ComponentWorkspace />} />
         <Route path="samples" element={<SamplesPage />} />

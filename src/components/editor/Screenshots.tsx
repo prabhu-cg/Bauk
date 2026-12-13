@@ -7,6 +7,7 @@ import type { SectionProps } from './sections'
 import { uid, type Attachment } from '@/schema/component'
 import * as db from '@/storage/db'
 import { copyText } from '@/io/export'
+import { useLibrary } from '@/app/store'
 
 export const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp'] as const
 const MAX_BYTES = 10 * 1024 * 1024
@@ -66,6 +67,7 @@ function Shot({ a, i, componentId, update, onRemove, onReplace, version, onCopy 
 }
 
 export function ScreenshotsSection({ c, update, issues, toast }: SectionProps & { toast: (m: string, k?: 'success' | 'error' | 'info') => void }) {
+  const { project } = useLibrary()
   const [over, setOver] = useState(false)
   const [remove, setRemove] = useState<number | null>(null)
   const [versions, setVersions] = useState<Record<string, number>>({})
@@ -78,7 +80,7 @@ export function ScreenshotsSection({ c, update, issues, toast }: SectionProps & 
       if (f.size > MAX_BYTES) { toast(`“${f.name}” is larger than 10 MB. Resize it and try again.`, 'error'); continue }
       const id = uid('img')
       try {
-        await db.putAttachment({ id, componentId: c.id, blob: f, mimeType: mime })
+        await db.putAttachment({ id, componentId: c.id, projectId: project.id, blob: f, mimeType: mime })
       } catch (e) { toast((e as Error).message, 'error'); continue }
       update((d) => { d.attachments.push({ id, fileName: f.name, mimeType: mime, size: f.size, caption: '', description: '', addedAt: new Date().toISOString() }) })
     }
@@ -89,7 +91,7 @@ export function ScreenshotsSection({ c, update, issues, toast }: SectionProps & 
     if (!mime) return toast(`“${f.name}” is not a PNG, JPEG or WebP image.`, 'error')
     if (f.size > MAX_BYTES) return toast('Image is larger than 10 MB.', 'error')
     const a = c.attachments[i]
-    try { await db.putAttachment({ id: a.id, componentId: c.id, blob: f, mimeType: mime }) } catch (e) { return toast((e as Error).message, 'error') }
+    try { await db.putAttachment({ id: a.id, componentId: c.id, projectId: project.id, blob: f, mimeType: mime }) } catch (e) { return toast((e as Error).message, 'error') }
     update((d) => { d.attachments[i].fileName = f.name; d.attachments[i].mimeType = mime; d.attachments[i].size = f.size })
     setVersions((v) => ({ ...v, [a.id]: (v[a.id] ?? 0) + 1 }))
     toast('Image replaced.')

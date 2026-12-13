@@ -5,6 +5,7 @@ import { useLibrary } from './store'
 
 const NAV = [
   { to: '/app', label: 'Home', icon: 'home', end: true },
+  { to: '/app/design-system', label: 'Design System', icon: 'system' },
   { to: '/app/components', label: 'Components', icon: 'grid' },
   { to: '/app/create', label: 'Create component', icon: 'plus' },
   { to: '/app/import', label: 'Import', icon: 'upload' },
@@ -16,7 +17,7 @@ const NAV = [
 export function AppShell() {
   const [navOpen, setNavOpen] = useState(false)
   const loc = useLocation()
-  const { prefs, setPrefs, storageError } = useLibrary()
+  const { prefs, setPrefs, storageError, projects, project, switchProject } = useLibrary()
   useEffect(() => setNavOpen(false), [loc.pathname])
   useEffect(() => {
     if (!navOpen) return
@@ -38,6 +39,13 @@ export function AppShell() {
           <Logo size={30} />
           <span className="font-display text-[24px] leading-none text-foreground">Bauk</span>
         </Link>
+        <div className="mb-5 px-3">
+          <label htmlFor="project-switch" className="t-label mb-1 block text-muted">Project</label>
+          <select id="project-switch" className="field" value={project.id} onChange={(e) => switchProject(e.target.value)}>
+            {projects.filter((p) => !p.archived).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          <Link to="/app/projects" className="t-caption mt-1.5 inline-block text-muted no-underline hover:text-foreground">Manage projects</Link>
+        </div>
         <nav aria-label="Main">
           <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {NAV.map((n) => (

@@ -251,7 +251,7 @@ export function ChecksView({ c, issues, counts, base, readOnly }: { readOnly?: b
 }
 
 export function ExportPanel({ c, onBeforeExport }: { c: Component; onBeforeExport: () => Promise<void> }) {
-  const { prefs, toast } = useLibrary()
+  const { prefs, toast, project } = useLibrary()
   const [fmt, setFmt] = useState<ExportFormat>(prefs.export.defaultFormat)
   const text = useMemo(() => exportAs(c, fmt, prefs.export), [fmt, c, prefs.export])
   return (
@@ -266,7 +266,7 @@ export function ExportPanel({ c, onBeforeExport }: { c: Component; onBeforeExpor
         <div className="ml-auto flex flex-wrap gap-2">
           <button type="button" className="btn btn-outline btn-sm" onClick={async () => toast((await copyText(text)) ? `${FORMAT_META[fmt].label} copied to clipboard.` : 'Could not copy. Select the text and copy manually.', 'info')}><Icon name="copy" size={15} />Copy</button>
           <button type="button" className="btn btn-primary btn-sm" onClick={async () => { await onBeforeExport(); download(fileNameFor(c, fmt), text, FORMAT_META[fmt].mime) }}><Icon name="download" size={15} />Download {fileNameFor(c, fmt)}</button>
-          <button type="button" className="btn btn-outline btn-sm" onClick={async () => download(`${c.id}-package.zip`, await createPackage([c], ['markdown', 'json', 'yaml'], prefs.export), 'application/zip')}>Package (.zip)</button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={async () => download(`${c.id}-package.zip`, await createPackage([c], ['markdown', 'json', 'yaml'], prefs.export, project.id), 'application/zip')}>Package (.zip)</button>
         </div>
       </div>
       <pre className="code max-h-[60vh]" tabIndex={0} aria-label={`${FORMAT_META[fmt].label} preview`}><code style={{ background: 'none', padding: 0 }}>{text}</code></pre>

@@ -8,14 +8,17 @@ import { Icon } from '@/components/ui/icons'
 import { Progress } from '@/components/Progress'
 import { SelectField, TextField } from '@/components/ui/fields'
 import { completeness, DOC_STATUSES, type Component } from '@/schema/component'
+import { categoriesOf, tagsOf } from '@/schema/relations'
 import { RenameDrawer } from './RenameDrawer'
 import { downloadComponent } from './exportActions'
 
 export function ComponentsPage() {
-  const { components, ready, remove, duplicate, toast, prefs } = useLibrary()
+  const { components, ready, remove, duplicate, toast, prefs, project } = useLibrary()
   const nav = useNavigate()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState('')
+  const [category, setCategory] = useState('')
+  const [tag, setTag] = useState('')
   const [del, setDel] = useState<Component | null>(null)
   const [ren, setRen] = useState<Component | null>(null)
 
@@ -23,8 +26,12 @@ export function ComponentsPage() {
     const needle = q.trim().toLowerCase()
     return components.filter((c) =>
       (!status || c.docStatus === status) &&
+      (!category || (category === '__none' ? !c.category.trim() : c.category.trim() === category)) &&
+      (!tag || c.tags.map((t) => t.trim()).includes(tag)) &&
       (!needle || [c.name, c.id, c.category, ...c.tags].join(' ').toLowerCase().includes(needle)))
-  }, [components, q, status])
+  }, [components, q, status, category, tag])
+  const categories = useMemo(() => categoriesOf(components), [components])
+  const tags = useMemo(() => tagsOf(components), [components])
 
   async function doDelete() {
     if (!del) return
@@ -34,7 +41,7 @@ export function ComponentsPage() {
 
   return (
     <>
-      <PageHeader title="Components" lead={`${components.length} component${components.length === 1 ? '' : 's'} stored in this browser.`}
+      <PageHeader title="Components" lead={`${components.length} component${components.length === 1 ? '' : 's'} in ${project.name}, stored in this browser.`}
         actions={<Link to="/app/create" className="btn btn-primary"><Icon name="plus" size={16} />Create component</Link>} />
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
@@ -45,6 +52,22 @@ export function ComponentsPage() {
             {DOC_STATUSES.map((s) => <option key={s} value={s}>{s.replace('-', ' ')}</option>)}
           </SelectField>
         </div>
+        <div className="w-44">
+          <SelectField label="Category" value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">All categories</option>
+            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+            {components.some((c) => !c.category.trim()) && <option value="__none">No category</option>}
+          </SelectField>
+        </div>
+        {tags.length > 0 && (
+          <div className="w-44">
+            <SelectField label="Tag" value={tag} onChange={(e) => setTag(e.target.value)}>
+              <option value="">All tags</option>
+              {tags.map((t) => <option key={t} value={t}>{t}</option>)}
+            </SelectField>
+          </div>
+        )}
+        {(q || status || category || tag) && <button type="button" className="btn btn-ghost btn-sm mb-0.5" onClick={() => { setQ(''); setStatus(''); setCategory(''); setTag('') }}>Clear filters</button>}
       </div>
 
       {ready && components.length === 0 ? (
@@ -68,7 +91,7 @@ export function ComponentsPage() {
                   <tr key={c.id}>
                     <td>
                       <Link to={`/app/components/${c.id}/preview`} className="t-title no-underline hover:underline">{c.name || 'Untitled component'}</Link>
-                      <div className="t-caption text-muted"><code>{c.id}</code></div>
+                      <div className="t-caption text-muted"><code>{c.id}</code>{c.tags.filter(Boolean).length > 0 && <span className="ml-2">{c.tags.filter(Boolean).slice(0, 3).join(' · ')}</span>}</div>
                     </td>
                     <td>{c.category || <span className="text-muted">—</span>}</td>
                     <td><DocStatusBadge status={c.docStatus} /></td>
