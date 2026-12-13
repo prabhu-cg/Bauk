@@ -7,16 +7,23 @@ import { CreatePage, TemplatesPage } from '@/features/TemplatePages'
 import { ComponentWorkspace } from '@/features/ComponentWorkspace'
 import { ImportPage } from '@/features/ImportPage'
 import { SettingsPage } from '@/features/SettingsPage'
+import { SamplesPage, SampleWorkspace } from '@/features/SamplePages'
+import { AboutPage, PrivacyPage, TermsPage } from '@/landing/InfoPages'
 import { NotFound } from '@/features/NotFound'
 
 export function App() {
   return (
     <Routes>
       <Route index element={<Landing />} />
+      <Route path="about" element={<AboutPage />} />
+      <Route path="privacy" element={<PrivacyPage />} />
+      <Route path="terms" element={<TermsPage />} />
       <Route path="app" element={<AppShell />}>
         <Route index element={<HomePage />} />
         <Route path="components" element={<ComponentsPage />} />
         <Route path="components/:id/*" element={<ComponentWorkspace />} />
+        <Route path="samples" element={<SamplesPage />} />
+        <Route path="samples/:id/*" element={<SampleWorkspace />} />
         <Route path="create" element={<CreatePage />} />
         <Route path="templates" element={<TemplatesPage />} />
         <Route path="import" element={<ImportPage />} />

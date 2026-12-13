@@ -1,14 +1,12 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { useLibrary } from '@/app/store'
+import { SiteFooter, SiteHeader } from './SiteChrome'
 import { Icon, Logo } from '@/components/ui/icons'
-import { LevelBadge, StatusBadge } from '@/components/ui/badges'
+import { LevelBadge } from '@/components/ui/badges'
 import { Tabs } from '@/components/ui/Tabs'
-import { SECTION_KEYS, SECTION_LABELS } from '@/schema/component'
-import { demo, demoCompleteness, demoIssues, demoJson, demoMd, demoYaml } from './demo'
+import { demoIssues, demoJson, demoMd, demoYaml } from './demo'
 import { useState } from 'react'
 
-const GITHUB = 'https://github.com/prabhu-cg/Bauk'
 const GAP = /accessible name/i
 
 /** Code block that marks the one gap the page follows from sheet to sheet. */
@@ -17,68 +15,56 @@ function Highlighted({ text }: { text: string }) {
 }
 
 export function Landing() {
-  const { prefs, setPrefs } = useLibrary()
-  const dark = prefs.theme === 'dark'
   useEffect(() => { document.title = 'Bauk — Your design system, ready for AI.' }, [])
 
   return (
     <div className="landing min-h-dvh">
       <a href="#story" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('story')?.focus() }}>Skip to content</a>
 
-      <header className="mx-auto flex h-16 max-w-[1180px] items-center gap-3 px-5 sm:px-8">
-        <Link to="/" className="flex items-center gap-3 no-underline" aria-label="Bauk home">
-          <Logo size={32} /><span className="font-display text-[26px] leading-none text-foreground">Bauk</span>
-        </Link>
-        <nav aria-label="Site" className="ml-auto flex items-center gap-1">
-          <a href={GITHUB} className="btn btn-ghost btn-sm" target="_blank" rel="noreferrer">GitHub<span className="sr-only"> (opens in a new tab)</span></a>
-          <button type="button" className="btn btn-ghost btn-icon" aria-pressed={dark} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-            onClick={() => setPrefs({ ...prefs, theme: dark ? 'light' : 'dark' })}><Icon name={dark ? 'sun' : 'moon'} size={17} /></button>
-          <Link to="/app" className="btn btn-outline btn-sm">Open the app</Link>
-        </nav>
-      </header>
+      <SiteHeader anchors />
 
       <main id="story" tabIndex={-1} className="outline-none">
-        {/* ── First leg: the sheet in hand ─────────────────────────── */}
-        <section aria-labelledby="hero-h" className="mx-auto grid max-w-[1180px] items-center gap-12 px-5 pb-20 pt-10 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:pb-28 lg:pt-16">
-          <div>
-            <h1 id="hero-h" className="landing-display">Your design system, ready for AI.</h1>
-            <p className="mt-6 max-w-[34rem] text-[18px] leading-[28px] text-ink">
+        {/* ── Hero: cream ─────────────────────────────────────────── */}
+        <section aria-labelledby="hero-h" className="band-cream pt-16 sm:pt-24">
+          <div className="wrap flex flex-col items-center text-center">
+            <h1 id="hero-h" className="landing-display max-w-4xl">Your design system, <span className="text-ochre">ready for AI.</span></h1>
+            <p className="mt-6 max-w-2xl text-[18px] leading-[28px] text-ink">
               Document a component once. Bauk shows what is still missing, then exports a structured spec that developers and coding agents can follow without guessing.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link to="/app/create" className="btn btn-primary btn-lg">Start documenting</Link>
               <Link to="/app/import" className="btn btn-outline btn-lg">Import existing docs</Link>
             </div>
             <p className="t-caption mt-5 mb-0 text-muted">Free. No account. Everything stays in your browser.</p>
+            <div className="mt-14 w-full max-w-[880px] text-left"><Laptop /></div>
           </div>
-          <HeroSheet />
         </section>
 
         {/* ── The relay ────────────────────────────────────────────── */}
-        <div className="relay mx-auto max-w-[1180px] px-5 sm:px-8">
-          <Leg tag="Document" title="Write down what is true." side="left"
+        <>
+          <Leg id="document" tint="white" tag="Document" title="Write down what is true." side="left"
             text={<>Guided sections for anatomy, variants, properties, states, behaviour, accessibility and more. Work in any order, start from a template that suggests names only, or import Markdown, JSON or YAML you already have.<br /><br />Anything you do not know can be marked <strong>unknown</strong>. Anything that does not apply can be marked <strong>not applicable</strong>. Bauk never fills a gap for you.</>}>
             <FormSheet />
           </Leg>
 
-          <Leg tag="Check" title="See the gaps before an agent does." side="right"
+          <Leg id="check" tint="cream" tag="Check" title="See the gaps before an agent does." side="right"
             text={<>Deterministic checks list errors, warnings and suggestions: duplicate property names, an enum without values, a missing keyboard note, a broken screenshot reference. These are the real checks run on the example component.<br /><br />They tell you what is undocumented. They do not certify accessibility or readiness, and Bauk never claims they do.</>}>
             <ChecksSheet />
           </Leg>
 
-          <Leg tag="Export" title="One schema. Three open formats." side="left"
+          <Leg id="export" tint="white" tag="Export" title="One schema. Three open formats." side="left"
             text={<>Every export is generated from the same versioned schema. Copy it or download it. Markdown for humans and prompts, JSON and YAML for tooling. Gaps stay visible in the output as “Not provided”, “Unknown” and “Not applicable”.<br /><br />No proprietary format. Backups are a plain ZIP you can open anywhere.</>}>
             <ExportSheet />
           </Leg>
 
-          <Leg tag="Hand off" title="A marked gap is a question. A silent gap is a guess." side="right" last
+          <Leg id="handoff" tint="cream" tag="Hand off" title="A marked gap is a question. A silent gap is a guess." side="right" last
             text={<>Give the spec to your team or your coding agent. When the document says “Accessible name: Not provided”, the reader knows to ask. When it says nothing, they invent something plausible.<br /><br />Bauk uses no AI and reads no screenshots. It only structures what you write.</>}>
             <HandoffSheet />
           </Leg>
-        </div>
+        </>
 
         {/* ── Facts, plainly ───────────────────────────────────────── */}
-        <section aria-labelledby="facts-h" className="mx-auto max-w-[1180px] px-5 py-24 sm:px-8">
+        <section aria-labelledby="facts-h" className="band-white"><div className="wrap">
           <h2 id="facts-h" className="landing-h2 max-w-xl">Built to stay out of your way.</h2>
           <dl className="mt-10 grid gap-x-12 gap-y-0 md:grid-cols-2">
             {[
@@ -92,11 +78,11 @@ export function Landing() {
               <div key={k} className="border-t hair py-5"><dt className="t-title">{k}</dt><dd className="m-0 mt-1 text-ink">{v}</dd></div>
             ))}
           </dl>
-        </section>
+        </div></section>
 
-        <section aria-labelledby="faq-h" className="mx-auto max-w-[1180px] px-5 pb-24 sm:px-8">
-          <h2 id="faq-h" className="landing-h2">Questions</h2>
-          <div className="mt-6 max-w-3xl">
+        <section id="faq" aria-labelledby="faq-h" className="band-cream scroll-mt-16"><div className="wrap">
+          <h2 id="faq-h" className="landing-h2 text-center">Questions</h2>
+          <div className="mx-auto mt-10 max-w-3xl">
             {[
               ['Does Bauk use AI?', 'No. It is a deterministic tool. It never writes or guesses documentation, and it does not interpret screenshots. Screenshots are visual references you describe yourself.'],
               ['Where is my data?', 'In your browser, on your device. Use Settings to export a backup ZIP or clear everything. Clearing your browser data also clears Bauk, so keep a backup.'],
@@ -112,43 +98,36 @@ export function Landing() {
             ))}
             <div className="border-t hair" />
           </div>
-        </section>
+        </div></section>
 
         {/* ── Close ───────────────────────────────────────────────── */}
-        <section aria-labelledby="close-h" className="border-t hair bg-[var(--secondary)]">
-          <div className="mx-auto flex max-w-[1180px] flex-col items-start gap-8 px-5 py-20 sm:px-8 md:flex-row md:items-center md:justify-between">
-            <div className="flex items-center gap-6">
-              <Logo size={88} />
-              <div>
-                <h2 id="close-h" className="landing-h2">Document your first component.</h2>
-                <p className="mt-2 mb-0 text-ink">It takes a template and a few honest sentences.</p>
-              </div>
-            </div>
-            <Link to="/app/create" className="btn btn-primary btn-lg shrink-0">Start documenting</Link>
+        <section aria-labelledby="close-h" className="band-white border-t hair">
+          <div className="wrap flex flex-col items-center gap-6 text-center">
+            <Logo size={72} />
+            <h2 id="close-h" className="landing-h2">Document your first component.</h2>
+            <p className="m-0 text-ink">It takes a template and a few honest sentences.</p>
+            <Link to="/app/create" className="btn btn-primary btn-lg">Start documenting</Link>
           </div>
         </section>
       </main>
 
-      <footer className="mx-auto flex max-w-[1180px] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-8 text-muted sm:px-8">
-        <span className="font-display text-[18px] text-foreground">Bauk</span>
-        <span className="t-caption">v1.0 · Component Studio</span>
-        <a className="t-caption ml-auto" href={GITHUB} target="_blank" rel="noreferrer">Source on GitHub<span className="sr-only"> (opens in a new tab)</span></a>
-        <Link className="t-caption" to="/app">Open the app</Link>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }
 
 /* ──────────────── relay plumbing ──────────────── */
-function Leg({ tag, title, text, side, children }: { tag: string; title: string; text: ReactNode; side: 'left' | 'right'; last?: boolean; children: ReactNode }) {
+function Leg({ id, tint, tag, title, text, side, children }: { id: string; tint: 'white' | 'cream'; tag: string; title: string; text: ReactNode; side: 'left' | 'right'; last?: boolean; children: ReactNode }) {
   return (
-    <section aria-labelledby={`leg-${tag}`} className="leg relative grid grid-cols-1 gap-8 pb-20 lg:grid-cols-2 lg:gap-24" data-side={side}>
-      <span className="leg-node" aria-hidden="true" />
-      <div className={`leg-text min-w-0 ${side === 'right' ? 'lg:order-2' : ''}`}>
-        <h2 id={`leg-${tag}`} className="landing-h2">{title}</h2>
-        <p className="mt-4 mb-0 max-w-[30rem] text-[16px] leading-[26px] text-ink">{text}</p>
+    <section id={id} aria-labelledby={`leg-${tag}`} className={`leg scroll-mt-16 ${tint === 'cream' ? 'band-cream' : 'band-white'}`} data-side={side}>
+      <div className="wrap grid grid-cols-1 items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div className={`leg-text min-w-0 ${side === 'right' ? 'lg:order-2' : ''}`}>
+          <p className="t-label m-0 mb-3 font-semibold text-ochre">{tag}</p>
+          <h2 id={`leg-${tag}`} className="landing-h2">{title}</h2>
+          <p className="mt-4 mb-0 max-w-[30rem] text-[16px] leading-[26px] text-ink">{text}</p>
+        </div>
+        <div className={`leg-sheet min-w-0 ${side === 'right' ? 'lg:order-1' : ''}`}>{children}</div>
       </div>
-      <div className={`leg-sheet min-w-0 ${side === 'right' ? 'lg:order-1' : ''}`}>{children}</div>
     </section>
   )
 }
@@ -156,33 +135,15 @@ function Leg({ tag, title, text, side, children }: { tag: string; title: string;
 const Caption = ({ children }: { children: ReactNode }) => <p className="t-caption m-0 border-t hair px-5 py-2.5 text-muted">{children}</p>
 
 /* ──────────────── sheets: real output of the real exporter/validator ──────────────── */
-function HeroSheet() {
-  const gap = demoIssues.find((i) => i.code === 'a11y.name')
+function Laptop() {
   return (
-    <div className="hero-stack" aria-label="Example: a Button spec as Bauk shows it">
-      <div className="hero-back sheet" aria-hidden="true" />
-      <div className="hero-front sheet">
-        <div className="flex items-start justify-between gap-3 px-6 pt-6">
-          <div>
-            <p className="m-0 font-display text-[30px] leading-[36px] text-foreground">{demo.name}</p>
-            <p className="t-caption m-0 mt-1 text-muted">{demo.description}</p>
-          </div>
-          <span className="badge badge-gold">Draft</span>
-        </div>
-        <ul className="m-0 mt-4 list-none px-6 pb-4">
-          {SECTION_KEYS.map((k) => (
-            <li key={k} className="flex items-center justify-between gap-3 border-t hair py-[7px]">
-              <span className="text-foreground">{SECTION_LABELS[k]}</span><StatusBadge status={demoCompleteness.bySection[k]} />
-            </li>
-          ))}
-        </ul>
-        <div className="gap-line mx-6 mb-6 flex items-start gap-3 rounded-xl px-4 py-3">
-          <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-ochre" />
-          <p className="t-caption m-0 text-foreground"><strong>Gap:</strong> {gap?.message ?? 'Accessible name is not documented.'}</p>
-        </div>
-        <Caption>Synthetic example. {demoCompleteness.provided} of {demoCompleteness.total} sections provided, computed by Bauk.</Caption>
+    <figure className="laptop m-0" aria-label="Bauk open on the Button spec in the sample project">
+      <div className="laptop-lid">
+        <div className="laptop-notch" aria-hidden="true" />
+        <img src={`${import.meta.env.BASE_URL}app-screen.jpg`} width={1512} height={786} alt="The Bauk app showing a documented Button component in the sample project." className="laptop-screen" />
       </div>
-    </div>
+      <div className="laptop-base" aria-hidden="true" />
+    </figure>
   )
 }
 

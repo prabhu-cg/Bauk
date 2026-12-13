@@ -222,7 +222,7 @@ function EditView({ c, update, section, issues, comp, base, allIds, onIdCommit }
   )
 }
 
-function ChecksView({ c, issues, counts, base }: { c: Component; issues: ReturnType<typeof validate>; counts: Record<string, number>; base: string }) {
+export function ChecksView({ c, issues, counts, base, readOnly }: { readOnly?: boolean; c: Component; issues: ReturnType<typeof validate>; counts: Record<string, number>; base: string }) {
   void c
   return (
     <div className="max-w-3xl">
@@ -238,7 +238,7 @@ function ChecksView({ c, issues, counts, base }: { c: Component; issues: ReturnT
                   <li key={k} className="flex flex-wrap items-start gap-3 px-5 row-pad">
                     <LevelBadge level={i.level} />
                     <span className="min-w-0 flex-1">{i.message}</span>
-                    <Link to={`${base}/edit/${i.section}`} className="btn btn-ghost btn-xs">Fix in {SECTION_LABELS[i.section]}</Link>
+                    {readOnly ? <span className="t-caption text-muted">{SECTION_LABELS[i.section]}</span> : <Link to={`${base}/edit/${i.section}`} className="btn btn-ghost btn-xs">Fix in {SECTION_LABELS[i.section]}</Link>}
                   </li>
                 ))}
               </ul>
@@ -250,7 +250,7 @@ function ChecksView({ c, issues, counts, base }: { c: Component; issues: ReturnT
   )
 }
 
-function ExportPanel({ c, onBeforeExport }: { c: Component; onBeforeExport: () => Promise<void> }) {
+export function ExportPanel({ c, onBeforeExport }: { c: Component; onBeforeExport: () => Promise<void> }) {
   const { prefs, toast } = useLibrary()
   const [fmt, setFmt] = useState<ExportFormat>(prefs.export.defaultFormat)
   const text = useMemo(() => exportAs(c, fmt, prefs.export), [fmt, c, prefs.export])

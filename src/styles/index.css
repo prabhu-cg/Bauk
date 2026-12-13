@@ -79,7 +79,7 @@
 /* ── Base ─────────────────────────────────────────────────── */
 html { font-family: var(--font-sans); font-size: 16px; -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0; background: var(--surface); color: var(--ink);
+  margin: 0; background: var(--background); color: var(--ink);
   font-size: 14px; line-height: 20px; font-weight: 400;
   font-feature-settings: 'tnum' 0;
   -webkit-font-smoothing: antialiased;
@@ -154,7 +154,7 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--primary-text);
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: var(--card-pad); }
 /* A sheet of paper on the butter desk: the working surface for forms and documents. */
 .sheet { background: var(--background); border: 1px solid var(--border); border-radius: 20px; }
-.app-header { background: var(--surface); }
+.app-header { background: var(--background); border-bottom: 1px solid var(--border); }
 .ws-tab {
   display: inline-flex; align-items: center; gap: 0.25rem; margin-bottom: -1px; padding: 0.6rem 1rem; border-bottom: 2px solid transparent; color: var(--muted-foreground);
   font-weight: 600; text-decoration: none; white-space: nowrap; transition: color 140ms, border-color 140ms;
@@ -276,20 +276,26 @@ pre.code { background: var(--secondary); border: 1px solid var(--border); border
 
 /* ── Landing: the handoff relay ───────────────────────────── */
 .btn-lg { height: 3rem; padding: 0 1.5rem; font-size: 15px; }
-.landing { background: var(--surface); overflow-x: clip; }
-.landing-display { font-size: clamp(44px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -0.03em; margin: 0; }
-.landing-h2 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.12; letter-spacing: -0.02em; }
-.hero-stack { position: relative; padding: 0 0 0 1.25rem; }
-.hero-back { position: absolute; inset: 1.1rem 0 -1rem 2.4rem; background: var(--secondary); }
-.hero-front { position: relative; box-shadow: var(--shadow-float); }
-.relay { position: relative; }
-.relay::before { content: ''; position: absolute; top: 0; bottom: 5rem; left: 50%; width: 1px; background: var(--border-strong); display: none; }
-@media (min-width: 1024px) { .relay::before { display: block; } }
-.leg-node { display: none; position: absolute; top: 0.35rem; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 9999px; background: var(--surface); border: 1.5px solid var(--border-strong); box-shadow: 0 0 0 5px var(--surface); }
+.landing { background: var(--background); overflow-x: clip; }
+/* Same container as Ordo: max-w-6xl (1152px) with 16/24px gutters. */
+.wrap { width: 100%; max-width: 72rem; margin-inline: auto; padding-inline: 1rem; }
+@media (min-width: 640px) { .wrap { padding-inline: 1.5rem; } }
+.band-white, .band-cream { padding-block: 4rem; }
+@media (min-width: 640px) { .band-white, .band-cream { padding-block: 6rem; } }
+.band-white { background: var(--background); }
+.band-cream { background: var(--surface); }
+.landing-display { font-size: clamp(44px, 7vw, 72px); line-height: 1; letter-spacing: -0.03em; margin: 0; }
+.landing-h2 { font-size: clamp(28px, 3.4vw, 36px); line-height: 1.12; letter-spacing: -0.02em; }
+/* Laptop frame: flat, no gradients. The screen is a real capture of the app. */
+.laptop { position: relative; }
+.laptop-lid { position: relative; background: #1d1c1e; border-radius: 18px 18px 0 0; padding: 12px 12px 0; box-shadow: var(--shadow-float); }
+.laptop-notch { position: absolute; top: 0; left: 50%; width: 88px; height: 12px; transform: translateX(-50%); background: #1d1c1e; border-radius: 0 0 8px 8px; z-index: 1; }
+.laptop-screen { display: block; width: 100%; height: auto; border-radius: 6px 6px 0 0; background: var(--surface); aspect-ratio: 1512 / 786; object-fit: cover; object-position: top; }
+.laptop-base { height: 14px; margin-inline: -4%; background: #c9c6c0; border-radius: 0 0 18px 18px; }
+.laptop-base::after { content: ''; display: block; width: 14%; height: 6px; margin: 0 auto; background: #adaaa4; border-radius: 0 0 8px 8px; }
 /* The one gap the page follows: amber is reserved for the action and this marker. */
 .gap-line { background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--border-strong); color: var(--foreground); }
 mark.gap-line { display: block; border-radius: 6px; padding: 0 0.35rem; margin: 0 -0.35rem; }
-@media (min-width: 1024px) { .leg-node { display: block; } }
 .faq summary:focus-visible { border-radius: 8px; }
 
 /* One authored moment: each sheet is passed in from the previous leg's side. */

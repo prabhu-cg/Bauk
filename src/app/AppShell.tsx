@@ -8,6 +8,7 @@ const NAV = [
   { to: '/app/components', label: 'Components', icon: 'grid' },
   { to: '/app/create', label: 'Create component', icon: 'plus' },
   { to: '/app/import', label: 'Import', icon: 'upload' },
+  { to: '/app/samples', label: 'Sample project', icon: 'file' },
   { to: '/app/templates', label: 'Templates', icon: 'layers' },
   { to: '/app/settings', label: 'Settings', icon: 'settings' },
 ]
@@ -49,27 +50,26 @@ export function AppShell() {
           </ul>
         </nav>
         <div className="mt-auto flex flex-col gap-3 px-3">
-          <Link to="/" className="t-caption text-muted no-underline hover:text-foreground">← About Bauk</Link>
           <p className="t-caption m-0 text-muted">Stored only in this browser. No account, no AI.</p>
         </div>
       </aside>
       {navOpen && <div className="fixed inset-0 z-20 bg-[var(--scrim)] lg:hidden" onClick={() => setNavOpen(false)} aria-hidden="true" />}
 
       <div className="lg:pl-60">
-        <header className="app-header sticky top-0 z-10 flex h-14 items-center gap-3 px-4 sm:px-8">
+        <header className="app-header sticky top-0 z-10 flex h-14 items-center gap-3 px-4 sm:px-6 lg:px-8">
           <button type="button" className="btn btn-ghost btn-icon lg:hidden" aria-label="Open navigation" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
             <Icon name="menu" />
           </button>
           <div className="ml-auto flex items-center gap-1">
-            <button type="button" className="btn btn-ghost btn-sm" aria-pressed={dark}
+            <Link to="/" className="btn btn-ghost btn-sm">About Bauk</Link>
+            <button type="button" className="btn btn-ghost btn-icon" aria-pressed={dark} aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
               onClick={() => setPrefs({ ...prefs, theme: dark ? 'light' : 'dark' })}>
-              <Icon name={dark ? 'sun' : 'moon'} size={16} />
-              <span>{dark ? 'Light' : 'Dark'} theme</span>
+              <Icon name={dark ? 'sun' : 'moon'} size={17} />
             </button>
           </div>
         </header>
 
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 pb-16 pt-4 outline-none sm:px-8">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1440px] px-4 py-8 outline-none sm:px-6 lg:px-8">
           {storageError && (
             <div className="alert alert-danger mb-6" role="alert">
               <Icon name="alert" className="mt-0.5 shrink-0" />
