@@ -290,7 +290,7 @@ pre.code { background: var(--secondary); border: 1px solid var(--border); border
 .laptop { position: relative; }
 .laptop-lid { position: relative; background: #1d1c1e; border-radius: 18px 18px 0 0; padding: 12px 12px 0; box-shadow: var(--shadow-float); }
 .laptop-notch { position: absolute; top: 0; left: 50%; width: 88px; height: 12px; transform: translateX(-50%); background: #1d1c1e; border-radius: 0 0 8px 8px; z-index: 1; }
-.laptop-screen { display: block; width: 100%; height: auto; border-radius: 6px 6px 0 0; background: var(--surface); aspect-ratio: 1512 / 786; object-fit: cover; object-position: top; }
+.laptop-screen { display: block; width: 100%; height: auto; border-radius: 6px 6px 0 0; background: var(--surface); }
 .laptop-base { height: 14px; margin-inline: -4%; background: #c9c6c0; border-radius: 0 0 18px 18px; }
 .laptop-base::after { content: ''; display: block; width: 14%; height: 6px; margin: 0 auto; background: #adaaa4; border-radius: 0 0 8px 8px; }
 /* The one gap the page follows: amber is reserved for the action and this marker. */

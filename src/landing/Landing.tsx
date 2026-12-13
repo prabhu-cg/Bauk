@@ -36,7 +36,7 @@ export function Landing() {
               <Link to="/app/import" className="btn btn-outline btn-lg">Import existing docs</Link>
             </div>
             <p className="t-caption mt-5 mb-0 text-muted">Free. No account. Everything stays in your browser.</p>
-            <div className="mt-14 w-full max-w-[880px] text-left"><Laptop /></div>
+            <div className="mt-14 w-full max-w-[900px] text-left"><Laptop /></div>
           </div>
         </section>
 
@@ -137,10 +137,10 @@ const Caption = ({ children }: { children: ReactNode }) => <p className="t-capti
 /* ──────────────── sheets: real output of the real exporter/validator ──────────────── */
 function Laptop() {
   return (
-    <figure className="laptop m-0" aria-label="Bauk open on the Button spec in the sample project">
+    <figure className="laptop m-0" aria-label="Bauk open on a component being documented">
       <div className="laptop-lid">
         <div className="laptop-notch" aria-hidden="true" />
-        <img src={`${import.meta.env.BASE_URL}app-screen.jpg`} width={1512} height={786} alt="The Bauk app showing a documented Button component in the sample project." className="laptop-screen" />
+        <img src={`${import.meta.env.BASE_URL}app-screen.jpg`} width={2000} height={1250} alt="The Bauk editor on the Properties section of a Tabs component, with a progress rail of sections and one still marked unknown." className="laptop-screen" />
       </div>
       <div className="laptop-base" aria-hidden="true" />
     </figure>
